@@ -4,14 +4,14 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import type { AttendanceRow } from "@/lib/types";
-import { formatPhtTime, todayPht } from "@/lib/types";
+import { formatMinutes, formatPhtTime, todayPht } from "@/lib/types";
 
 type Row = AttendanceRow & {
   students: { school_id: string; first_name: string; last_name: string } | null;
 };
 
 const SELECT_FIELDS =
-  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, void_reason, students(school_id, first_name, last_name)";
+  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, minutes_late, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, void_reason, students(school_id, first_name, last_name)";
 
 async function fetchToday(): Promise<{ rows: Row[]; error: string | null }> {
   const supabase = createClient();
@@ -116,6 +116,7 @@ export function RecorderTodayList() {
               <th className="px-4 py-2.5 font-medium">Student</th>
               <th className="px-4 py-2.5 font-medium">Arrival (PHT)</th>
               <th className="px-4 py-2.5 font-medium">Status</th>
+              <th className="px-4 py-2.5 font-medium">Minutes late</th>
               <th className="px-4 py-2.5 font-medium">Actions</th>
             </tr>
           </thead>
@@ -138,6 +139,11 @@ export function RecorderTodayList() {
                 </td>
                 <td className="px-4 py-2.5">
                   <StatusBadge status={row.status} />
+                </td>
+                <td className="px-4 py-2.5 tabular-nums">
+                  {row.minutes_late && row.minutes_late > 0
+                    ? formatMinutes(row.minutes_late)
+                    : "—"}
                 </td>
                 <td className="px-4 py-2.5">
                   {row.voided_at ? (
@@ -179,7 +185,7 @@ export function RecorderTodayList() {
             ))}
             {!loading && rows.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-zinc-500">
+                <td colSpan={6} className="px-4 py-6 text-center text-zinc-500">
                   No arrivals recorded today yet.
                 </td>
               </tr>

@@ -1,19 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const ROLE_HOME: Record<string, string> = {
-  admin: "/admin",
-  recorder: "/recorder",
-  adviser: "/adviser",
-  student: "/student",
-};
-
-const ROLE_ROUTES: Record<string, string> = {
-  "/admin": "admin",
-  "/recorder": "recorder",
-  "/adviser": "adviser",
-  "/student": "student",
-};
+const RESEARCHER_ROLES = new Set(["admin", "researcher"]);
+const HOME = "/dashboard";
+const LEGACY_ROUTES = new Set(["/admin", "/recorder", "/adviser", "/student"]);
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -47,40 +37,33 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  // Optimistic checks: profile needed for role home redirects and role-route gating
-  const needsProfile =
-    user !== null &&
-    (pathname === "/login" ||
+  if (user) {
+    const needsProfile =
+      pathname === "/login" ||
       pathname === "/" ||
-      ROLE_ROUTES[pathname] !== undefined);
+      pathname === HOME ||
+      LEGACY_ROUTES.has(pathname);
 
-  if (user && needsProfile) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role, is_active")
-      .eq("id", user.id)
-      .single();
+    if (needsProfile) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role, is_active")
+        .eq("id", user.id)
+        .single();
 
-    if (!profile || !profile.is_active) {
-      await supabase.auth.signOut();
-      return NextResponse.redirect(new URL("/login?error=inactive", request.url));
-    }
+      if (!profile || !profile.is_active || !RESEARCHER_ROLES.has(profile.role)) {
+        await supabase.auth.signOut();
+        return NextResponse.redirect(new URL("/login?error=inactive", request.url));
+      }
 
-    const home = ROLE_HOME[profile.role];
-    if (!home) {
-      await supabase.auth.signOut();
-      return NextResponse.redirect(new URL("/login?error=inactive", request.url));
-    }
-
-    // Redirect authenticated users away from /login or / to their role home
-    if (pathname === "/login" || pathname === "/") {
-      return NextResponse.redirect(new URL(home, request.url));
-    }
-
-    // Redirect users visiting a workspace that isn't theirs
-    const requiredRole = ROLE_ROUTES[pathname];
-    if (requiredRole !== undefined && profile.role !== requiredRole) {
-      return NextResponse.redirect(new URL(home, request.url));
+      // Authenticated researchers land on the dashboard, including from old routes.
+      if (
+        pathname === "/login" ||
+        pathname === "/" ||
+        LEGACY_ROUTES.has(pathname)
+      ) {
+        return NextResponse.redirect(new URL(HOME, request.url));
+      }
     }
   }
 

@@ -14,7 +14,7 @@ type Notice = { kind: "ok" | "error"; text: string } | null;
 type Panel = { id: string; mode: "correct" | "void" } | null;
 
 const SELECT_FIELDS =
-  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, void_reason, students(school_id, first_name, last_name)";
+  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, minutes_late, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, void_reason, students(school_id, first_name, last_name)";
 
 async function fetchAttendance(day: string): Promise<{ rows: Row[]; error: string | null }> {
   const supabase = createClient();

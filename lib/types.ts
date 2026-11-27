@@ -1,3 +1,5 @@
+export const OFFICIAL_TIME_IN = "06:00";
+
 export type AttendanceStatus = "on_time" | "late";
 
 export type AttendanceRow = {
@@ -7,6 +9,7 @@ export type AttendanceRow = {
   recorded_at: string;
   applied_cutoff: string;
   status: AttendanceStatus;
+  minutes_late: number | null;
   is_excused: boolean;
   excuse_reason: string | null;
   excused_by: string | null;
@@ -20,7 +23,115 @@ export type StudentSummary = {
   id: string;
   school_id: string;
   first_name: string;
+  middle_name?: string | null;
   last_name: string;
+};
+
+export type StudentRecord = {
+  id: string;
+  school_id: string;
+  first_name: string;
+  middle_name: string | null;
+  last_name: string;
+  is_active: boolean;
+};
+
+export type StudentWithSection = StudentRecord & {
+  section_id: string | null;
+  grade_level: string | null;
+  section_name: string | null;
+};
+
+export type SectionRecord = {
+  id: string;
+  grade_level: string;
+  section_name: string;
+  school_year: string;
+  is_active: boolean;
+};
+
+export type EnrollmentRecord = {
+  id: string;
+  student_id: string;
+  section_id: string;
+  start_date: string;
+  end_date: string | null;
+  is_active: boolean;
+  sections?:
+    | {
+        grade_level: string;
+        section_name: string;
+        school_year: string;
+      }[]
+    | {
+        grade_level: string;
+        section_name: string;
+        school_year: string;
+      }
+    | null;
+};
+
+export type StudentTardinessRow = {
+  student_id: string;
+  school_id: string;
+  first_name: string;
+  last_name: string;
+  current_grade_level: string | null;
+  current_section: string | null;
+  late_count: number;
+  late_count_nonexcused: number;
+  total_minutes_late: number;
+  total_minutes_nonexcused: number;
+  avg_minutes_late: number;
+  last_late_date: string | null;
+};
+
+export type SectionTardinessRow = {
+  grade_level: string;
+  section_name: string;
+  school_year: string | null;
+  student_count: number;
+  late_count: number;
+  total_minutes_late: number;
+};
+
+export type DailyLateCountRow = {
+  attendance_date: string;
+  late_count: number;
+  total_minutes_late: number;
+};
+
+export type WeeklyTrendRow = {
+  student_id: string;
+  school_id: string;
+  first_name: string;
+  last_name: string;
+  section_id: string | null;
+  grade_level: string | null;
+  section_name: string | null;
+  week_start: string;
+  late_count: number;
+  total_minutes_late: number;
+};
+
+export type FlaggedStudentRow = StudentTardinessRow & {
+  threshold_reached: boolean;
+  increasing_trend: boolean;
+  alert_reason: "threshold" | "trend" | "threshold_and_trend";
+};
+
+export type DashboardTotals = {
+  total_late_records: number;
+  students_monitored: number;
+  total_minutes_late: number;
+  students_flagged: number;
+};
+
+export type AlertSettings = {
+  id: boolean;
+  threshold_count: number;
+  trend_window_weeks: number;
+  updated_at: string;
 };
 
 export function formatPhtTime(iso: string | null): string {
@@ -52,4 +163,21 @@ export function nowLocalInputValue(): string {
   }).formatToParts(new Date());
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+
+export function computeMinutesLate(
+  recordedAt: string,
+  attendanceDate: string,
+): number {
+  const timeIn = new Date(`${attendanceDate}T${OFFICIAL_TIME_IN}:00+08:00`);
+  const diffMs = new Date(recordedAt).getTime() - timeIn.getTime();
+  if (Number.isNaN(diffMs)) return 0;
+  return Math.max(0, Math.floor(diffMs / 60000));
+}
+
+export function formatMinutes(total: number): string {
+  const safe = Math.max(0, Math.round(total));
+  const hours = Math.floor(safe / 60);
+  const minutes = safe % 60;
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }

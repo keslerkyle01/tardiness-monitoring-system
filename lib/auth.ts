@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-export type Role = "admin" | "recorder" | "adviser" | "student";
+export type Role = "admin" | "researcher";
+
+export const RESEARCHER_ROLES: readonly Role[] = ["admin", "researcher"];
 
 export type SessionProfile = {
   userId: string;
@@ -31,19 +33,20 @@ export async function getCurrentProfile(): Promise<SessionProfile> {
     redirect("/login?error=inactive");
   }
 
+  const role = profile.role as Role;
+
+  if (!RESEARCHER_ROLES.includes(role)) {
+    await supabase.auth.signOut();
+    redirect("/login?error=inactive");
+  }
+
   return {
     userId: user.id,
-    role: profile.role as Role,
+    role,
     fullName: profile.full_name,
   };
 }
 
-export async function requireRole(role: Role): Promise<SessionProfile> {
-  const profile = await getCurrentProfile();
-
-  if (profile.role !== role) {
-    redirect("/");
-  }
-
-  return profile;
+export async function requireResearcher(): Promise<SessionProfile> {
+  return getCurrentProfile();
 }

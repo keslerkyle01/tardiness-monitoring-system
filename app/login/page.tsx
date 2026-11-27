@@ -2,9 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { Suspense } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 function LoginForm() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +33,9 @@ function LoginForm() {
       );
       return;
     }
+
+    router.replace("/dashboard");
+    router.refresh();
   }
 
   return (
