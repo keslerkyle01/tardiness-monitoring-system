@@ -2,47 +2,62 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { FlaggedStudentRow } from "@/lib/types";
-import { formatMinutes } from "@/lib/types";
+import type { AlertRule, TardinessAlertRow } from "@/lib/types";
+import { formatPhtTime } from "@/lib/types";
 
 type AlertsPanelProps = {
   role: string;
 };
 
 type Settings = {
-  threshold_count: number;
+  late_threshold_count: number;
   trend_window_weeks: number;
 };
 
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
-const SELECT_FIELDS =
-  "student_id, school_id, first_name, last_name, current_grade_level, current_section, late_count, total_minutes_late, avg_minutes_late, last_late_date, threshold_reached, increasing_trend, alert_reason";
-
-async function fetchAlerts(): Promise<{
-  rows: FlaggedStudentRow[];
+type AlertData = {
+  alerts: TardinessAlertRow[];
+  rules: AlertRule[];
   settings: Settings | null;
   error: string | null;
-}> {
+};
+
+const ALERT_FIELDS =
+  "id, student_id, section_id, rule_id, status, late_count, period_start, period_end, created_at, reviewed_by, reviewed_at, resolution_notes, students(school_id, first_name, last_name), sections(grade_level, section_name), alert_rules(rule_name)";
+
+const RULE_FIELDS =
+  "id, rule_name, rule_type, late_threshold, trend_window_weeks, is_active";
+
+function isResolved(status: string): boolean {
+  return /resolv|closed|dismiss/i.test(status);
+}
+
+async function fetchAlerts(): Promise<AlertData> {
   const supabase = createClient();
-  const [flaggedResult, settingsResult] = await Promise.all([
+  const [alertsResult, rulesResult, settingsResult] = await Promise.all([
     supabase
-      .from("v_flagged_students")
-      .select(SELECT_FIELDS)
-      .order("late_count", { ascending: false }),
+      .from("tardiness_alerts")
+      .select(ALERT_FIELDS)
+      .order("created_at", { ascending: false }),
+    supabase.from("alert_rules").select(RULE_FIELDS).order("rule_name"),
     supabase
-      .from("alert_settings")
-      .select("threshold_count, trend_window_weeks")
-      .eq("id", true)
+      .from("system_settings")
+      .select("late_threshold_count, trend_window_weeks")
+      .eq("id", 1)
       .maybeSingle(),
   ]);
 
-  if (flaggedResult.error) {
-    return { rows: [], settings: null, error: flaggedResult.error.message };
+  if (alertsResult.error) {
+    return { alerts: [], rules: [], settings: null, error: alertsResult.error.message };
+  }
+  if (rulesResult.error) {
+    return { alerts: [], rules: [], settings: null, error: rulesResult.error.message };
   }
 
   return {
-    rows: (flaggedResult.data ?? []) as FlaggedStudentRow[],
+    alerts: (alertsResult.data ?? []) as unknown as TardinessAlertRow[],
+    rules: (rulesResult.data ?? []) as AlertRule[],
     settings: (settingsResult.data as Settings | null) ?? null,
     error: null,
   };
@@ -51,50 +66,97 @@ async function fetchAlerts(): Promise<{
 export function AlertsPanel({ role }: AlertsPanelProps) {
   const canEdit = role === "admin";
 
-  const [rows, setRows] = useState<FlaggedStudentRow[]>([]);
-  const [threshold, setThreshold] = useState(5);
+  const [alerts, setAlerts] = useState<TardinessAlertRow[]>([]);
+  const [rules, setRules] = useState<AlertRule[]>([]);
+  const [threshold, setThreshold] = useState(3);
   const [trendWindow, setTrendWindow] = useState(3);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [gradeFilter, setGradeFilter] = useState("");
   const [sectionFilter, setSectionFilter] = useState("");
+  const [showResolved, setShowResolved] = useState(false);
 
   useEffect(() => {
     let active = true;
     fetchAlerts().then((result) => {
       if (!active) return;
       setLoading(false);
-      if (result.error) {
-        setError(result.error);
-        return;
-      }
-      setRows(result.rows);
-      if (result.settings) {
-        setThreshold(result.settings.threshold_count);
-        setTrendWindow(result.settings.trend_window_weeks);
-      }
+      applyResult(result);
     });
     return () => {
       active = false;
     };
+
+    function applyResult(result: AlertData) {
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setAlerts(result.alerts);
+      setRules(result.rules);
+      if (result.settings) {
+        setThreshold(result.settings.late_threshold_count);
+        setTrendWindow(result.settings.trend_window_weeks);
+      }
+      const thresholdRule = result.rules.find((r) => r.rule_type === "threshold");
+      const trendRule = result.rules.find((r) => r.rule_type === "trend");
+      if (thresholdRule?.late_threshold != null) {
+        setThreshold(thresholdRule.late_threshold);
+      }
+      if (trendRule?.trend_window_weeks != null) {
+        setTrendWindow(trendRule.trend_window_weeks);
+      }
+    }
   }, []);
+
+  async function load() {
+    const result = await fetchAlerts();
+    if (result.error) {
+      setError(result.error);
+      return false;
+    }
+    setError(null);
+    setAlerts(result.alerts);
+    setRules(result.rules);
+    if (result.settings) {
+      setThreshold(result.settings.late_threshold_count);
+      setTrendWindow(result.settings.trend_window_weeks);
+    }
+    const thresholdRule = result.rules.find((r) => r.rule_type === "threshold");
+    const trendRule = result.rules.find((r) => r.rule_type === "trend");
+    if (thresholdRule?.late_threshold != null) {
+      setThreshold(thresholdRule.late_threshold);
+    }
+    if (trendRule?.trend_window_weeks != null) {
+      setTrendWindow(trendRule.trend_window_weeks);
+    }
+    return true;
+  }
 
   async function reload() {
     setLoading(true);
-    const result = await fetchAlerts();
+    await load();
     setLoading(false);
-    if (result.error) {
-      setError(result.error);
+  }
+
+  async function refreshAlerts() {
+    setBusy(true);
+    setNotice(null);
+
+    const supabase = createClient();
+    const { error: refreshError } = await supabase.rpc("refresh_alerts");
+
+    setBusy(false);
+    if (refreshError) {
+      setNotice({ kind: "error", text: refreshError.message });
       return;
     }
-    setError(null);
-    setRows(result.rows);
-    if (result.settings) {
-      setThreshold(result.settings.threshold_count);
-      setTrendWindow(result.settings.trend_window_weeks);
-    }
+
+    setNotice({ kind: "ok", text: "Alerts refreshed." });
+    await reload();
   }
 
   async function saveSettings(event: FormEvent<HTMLFormElement>) {
@@ -105,45 +167,116 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
     setNotice(null);
 
     const supabase = createClient();
-    const { error: updateError } = await supabase
-      .from("alert_settings")
-      .update({
-        threshold_count: threshold,
-        trend_window_weeks: trendWindow,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", true);
+    const thresholdRule = rules.find((rule) => rule.rule_type === "threshold");
+    const trendRule = rules.find((rule) => rule.rule_type === "trend");
 
-    setBusy(false);
-    if (updateError) {
-      setNotice({ kind: "error", text: updateError.message });
+    if (!thresholdRule || !trendRule) {
+      setBusy(false);
+      setNotice({ kind: "error", text: "Alert rules are missing in the database." });
       return;
     }
 
-    setNotice({ kind: "ok", text: "Alert settings saved." });
+    const thresholdResult = await supabase
+      .from("alert_rules")
+      .update({ late_threshold: threshold })
+      .eq("id", thresholdRule.id);
+    if (thresholdResult.error) {
+      setBusy(false);
+      setNotice({ kind: "error", text: thresholdResult.error.message });
+      return;
+    }
+
+    const trendResult = await supabase
+      .from("alert_rules")
+      .update({ trend_window_weeks: trendWindow })
+      .eq("id", trendRule.id);
+    if (trendResult.error) {
+      setBusy(false);
+      setNotice({ kind: "error", text: trendResult.error.message });
+      return;
+    }
+
+    const settingsResult = await supabase
+      .from("system_settings")
+      .update({
+        late_threshold_count: threshold,
+        trend_window_weeks: trendWindow,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", 1);
+
+    setBusy(false);
+
+    if (settingsResult.error) {
+      setNotice({ kind: "error", text: settingsResult.error.message });
+      return;
+    }
+
+    setNotice({ kind: "ok", text: "Alert settings saved and alerts re-evaluated." });
     await reload();
   }
 
+  async function reviewAlert(row: TardinessAlertRow, action: "acknowledge" | "resolve") {
+    let notes: string | null = null;
+
+    if (action === "resolve") {
+      const input = window.prompt("Resolution notes (optional):");
+      if (input === null) return;
+      notes = input.trim() || null;
+    }
+
+    setReviewingId(row.id);
+    setNotice(null);
+
+    const supabase = createClient();
+    const { error: reviewError } = await supabase.rpc("review_alert_action", {
+      p_alert_id: row.id,
+      p_action: action,
+      p_notes: notes,
+    });
+
+    setReviewingId(null);
+    if (reviewError) {
+      setNotice({ kind: "error", text: reviewError.message });
+      return;
+    }
+
+    setNotice({
+      kind: "ok",
+      text: action === "acknowledge" ? "Alert acknowledged." : "Alert resolved.",
+    });
+    await load();
+  }
+
+  const visibleAlerts = useMemo(
+    () =>
+      alerts.filter((row) => {
+        if (!showResolved && isResolved(row.status)) return false;
+        const grade = row.sections?.grade_level ?? "";
+        const section = row.sections?.section_name ?? "";
+        return (
+          (gradeFilter === "" || grade === gradeFilter) &&
+          (sectionFilter === "" || section === sectionFilter)
+        );
+      }),
+    [alerts, showResolved, gradeFilter, sectionFilter],
+  );
+
+  const activeCount = useMemo(
+    () => alerts.filter((row) => !isResolved(row.status)).length,
+    [alerts],
+  );
+
   const gradeOptions = useMemo(
     () =>
-      [...new Set(rows.map((row) => row.current_grade_level).filter(Boolean))].sort() as string[],
-    [rows],
+      [...new Set(alerts.map((row) => row.sections?.grade_level).filter(Boolean))].sort() as string[],
+    [alerts],
   );
 
   const sectionOptions = useMemo(
     () =>
-      [...new Set(rows.map((row) => row.current_section).filter(Boolean))].sort() as string[],
-    [rows],
-  );
-
-  const visibleRows = useMemo(
-    () =>
-      rows.filter(
-        (row) =>
-          (gradeFilter === "" || row.current_grade_level === gradeFilter) &&
-          (sectionFilter === "" || row.current_section === sectionFilter),
-      ),
-    [rows, gradeFilter, sectionFilter],
+      [...new Set(alerts.map((row) => row.sections?.section_name).filter(Boolean))].sort() as string[],
+    [alerts],
   );
 
   if (loading) {
@@ -168,16 +301,17 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
           <div>
             <h3 className="text-sm font-semibold">Alert settings</h3>
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              Flag a student when they reach the late-arrival threshold or show an
-              increasing trend across consecutive weeks.
+              Alerts are stored in <span className="font-mono">tardiness_alerts</span>.
+              Saving re-evaluates them; Refresh re-runs the evaluation manually.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => void reload()}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+            onClick={() => void refreshAlerts()}
+            disabled={busy}
+            className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/[.06]"
           >
-            Refresh
+            {busy ? "Refreshing…" : "Refresh alerts"}
           </button>
         </div>
 
@@ -243,14 +377,14 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold">
-            Flagged students ({visibleRows.length})
+            Persisted alerts ({visibleAlerts.length})
           </h3>
           <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Students at or above {threshold} late arrivals, or with an increasing
-            trend over {trendWindow} weeks.
+            {activeCount} unresolved · threshold {threshold} late arrivals all-time,
+            or increasing over {trendWindow} consecutive weeks.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={gradeFilter}
             onChange={(e) => setGradeFilter(e.target.value)}
@@ -275,6 +409,14 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
               </option>
             ))}
           </select>
+          <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
+            <input
+              type="checkbox"
+              checked={showResolved}
+              onChange={(e) => setShowResolved(e.target.checked)}
+            />
+            Show resolved
+          </label>
         </div>
       </div>
 
@@ -284,60 +426,93 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
             <tr>
               <th className="px-4 py-2.5 font-medium">Student</th>
               <th className="px-4 py-2.5 font-medium">Grade / Section</th>
+              <th className="px-4 py-2.5 font-medium">Rule</th>
               <th className="px-4 py-2.5 font-medium">Late count</th>
-              <th className="px-4 py-2.5 font-medium">Total</th>
-              <th className="px-4 py-2.5 font-medium">Average</th>
-              <th className="px-4 py-2.5 font-medium">Last late</th>
-              <th className="px-4 py-2.5 font-medium">Reason</th>
+              <th className="px-4 py-2.5 font-medium">Period</th>
+              <th className="px-4 py-2.5 font-medium">Status</th>
+              <th className="px-4 py-2.5 font-medium">Recorded</th>
+              <th className="px-4 py-2.5 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {visibleRows.map((row) => (
-              <tr
-                key={row.student_id}
-                className="border-t border-black/10 align-top dark:border-white/10"
-              >
-                <td className="px-4 py-2.5">
-                  <span className="font-mono text-xs text-zinc-500">
-                    {row.school_id}
-                  </span>{" "}
-                  {row.last_name}, {row.first_name}
-                </td>
-                <td className="px-4 py-2.5">
-                  {[row.current_grade_level, row.current_section]
-                    .filter(Boolean)
-                    .join(" · ") || "—"}
-                </td>
-                <td className="px-4 py-2.5 tabular-nums">{row.late_count}</td>
-                <td className="px-4 py-2.5 tabular-nums">
-                  {formatMinutes(row.total_minutes_late)}
-                </td>
-                <td className="px-4 py-2.5 tabular-nums">
-                  {formatMinutes(row.avg_minutes_late)}
-                </td>
-                <td className="px-4 py-2.5 tabular-nums">
-                  {row.last_late_date ?? "—"}
-                </td>
-                <td className="px-4 py-2.5">
-                  <div className="flex flex-wrap gap-1">
-                    {row.threshold_reached && (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                        Threshold
+            {visibleAlerts.map((row) => {
+              const resolved = isResolved(row.status);
+              const acknowledged = /acknowledg|review/i.test(row.status);
+              const periodStart = row.period_start ?? "—";
+              const periodEnd = row.period_end ?? "—";
+
+              return (
+                <tr
+                  key={row.id}
+                  className="border-t border-black/10 align-top dark:border-white/10"
+                >
+                  <td className="px-4 py-2.5">
+                    <span className="font-mono text-xs text-zinc-500">
+                      {row.students?.school_id ?? "—"}
+                    </span>{" "}
+                    {row.students
+                      ? `${row.students.last_name}, ${row.students.first_name}`
+                      : "Unknown student"}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    {[row.sections?.grade_level, row.sections?.section_name]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </td>
+                  <td className="px-4 py-2.5">{row.alert_rules?.rule_name ?? "—"}</td>
+                  <td className="px-4 py-2.5 tabular-nums">{row.late_count}</td>
+                  <td className="px-4 py-2.5 tabular-nums">
+                    {periodStart} → {periodEnd}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <span
+                      className={
+                        resolved
+                          ? "rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-white/10 dark:text-zinc-400"
+                          : acknowledged
+                            ? "rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                            : "rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                      }
+                    >
+                      {row.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2.5 tabular-nums">
+                    {formatPhtTime(row.created_at)}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    {resolved ? (
+                      <span className="text-xs text-zinc-500">
+                        {row.resolution_notes ?? "Resolved"}
                       </span>
+                    ) : (
+                      <div className="flex flex-wrap gap-1">
+                        <button
+                          type="button"
+                          onClick={() => void reviewAlert(row, "acknowledge")}
+                          disabled={reviewingId === row.id}
+                          className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/[.06]"
+                        >
+                          Acknowledge
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void reviewAlert(row, "resolve")}
+                          disabled={reviewingId === row.id}
+                          className="rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+                        >
+                          Resolve
+                        </button>
+                      </div>
                     )}
-                    {row.increasing_trend && (
-                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300">
-                        Increasing trend
-                      </span>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {visibleRows.length === 0 && (
+                  </td>
+                </tr>
+              );
+            })}
+            {visibleAlerts.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-6 text-center text-zinc-500">
-                  No students are flagged for monitoring.
+                <td colSpan={8} className="px-4 py-6 text-center text-zinc-500">
+                  No alerts match the filters.
                 </td>
               </tr>
             )}

@@ -121,9 +121,9 @@ export function AnalyticsDashboard() {
               "student_id, attendance_date, minutes_late, is_excused, voided_at, section_id",
             ),
           supabase
-            .from("alert_settings")
-            .select("threshold_count, trend_window_weeks")
-            .eq("id", true)
+            .from("system_settings")
+            .select("late_threshold_count, trend_window_weeks")
+            .eq("id", 1)
             .maybeSingle(),
         ]);
 
@@ -146,7 +146,7 @@ export function AnalyticsDashboard() {
       setAttendance((attendanceResult.data ?? []) as AttendanceLite[]);
 
       if (settingsResult.data) {
-        setThreshold(settingsResult.data.threshold_count);
+        setThreshold(settingsResult.data.late_threshold_count);
         setTrendWindow(settingsResult.data.trend_window_weeks);
       }
 

@@ -127,11 +127,46 @@ export type DashboardTotals = {
   students_flagged: number;
 };
 
-export type AlertSettings = {
-  id: boolean;
-  threshold_count: number;
-  trend_window_weeks: number;
-  updated_at: string;
+export type AlertRule = {
+  id: string;
+  rule_name: string;
+  rule_type: string | null;
+  late_threshold: number | null;
+  trend_window_weeks: number | null;
+  is_active: boolean;
+};
+
+export type TardinessAlertRow = {
+  id: string;
+  student_id: string;
+  section_id: string | null;
+  rule_id: string;
+  status: string;
+  late_count: number;
+  period_start: string | null;
+  period_end: string | null;
+  created_at: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  resolution_notes: string | null;
+  students:
+    | {
+        school_id: string;
+        first_name: string;
+        last_name: string;
+      }
+    | null;
+  sections:
+    | {
+        grade_level: string;
+        section_name: string;
+      }
+    | null;
+  alert_rules:
+    | {
+        rule_name: string;
+      }
+    | null;
 };
 
 export function formatPhtTime(iso: string | null): string {
