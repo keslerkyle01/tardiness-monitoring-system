@@ -5,6 +5,7 @@ import { AttendanceManager } from "@/components/attendance-manager";
 import { AttendanceRecorder } from "@/components/attendance-recorder";
 import { AlertsPanel } from "@/components/alerts-panel";
 import { AnalyticsDashboard } from "@/components/analytics-dashboard";
+import { AuditLogPanel } from "@/components/audit-log-panel";
 import { RecorderTodayList } from "@/components/recorder-today-list";
 import { ReportsPanel } from "@/components/reports-panel";
 import { StudentManager } from "@/components/student-manager";
@@ -15,7 +16,8 @@ type TabKey =
   | "students"
   | "analytics"
   | "alerts"
-  | "reports";
+  | "reports"
+  | "audit";
 
 type DashboardTabsProps = {
   role: string;
@@ -35,6 +37,7 @@ export function DashboardTabs({ role }: DashboardTabsProps) {
 
   if (isAdmin) {
     tabs.splice(1, 0, { key: "records", label: "Records" });
+    tabs.push({ key: "audit", label: "Audit log" });
   }
 
   return (
@@ -130,6 +133,17 @@ export function DashboardTabs({ role }: DashboardTabsProps) {
               download them as PDF or Excel.
             </p>
             <ReportsPanel />
+          </>
+        )}
+
+        {active === "audit" && isAdmin && (
+          <>
+            <h2 className="text-base font-semibold">Audit log</h2>
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+              Every recorded change to attendance, students, sections,
+              enrollments, settings, rules, and alerts — newest first.
+            </p>
+            <AuditLogPanel />
           </>
         )}
       </div>

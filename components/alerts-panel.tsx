@@ -196,21 +196,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
       return;
     }
 
-    const settingsResult = await supabase
-      .from("system_settings")
-      .update({
-        late_threshold_count: threshold,
-        trend_window_weeks: trendWindow,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", 1);
-
     setBusy(false);
-
-    if (settingsResult.error) {
-      setNotice({ kind: "error", text: settingsResult.error.message });
-      return;
-    }
 
     setNotice({ kind: "ok", text: "Alert settings saved and alerts re-evaluated." });
     await reload();
@@ -301,7 +287,8 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
           <div>
             <h3 className="text-sm font-semibold">Alert settings</h3>
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              Alerts are stored in <span className="font-mono">tardiness_alerts</span>.
+              Thresholds are stored in <span className="font-mono">alert_rules</span>{" "}
+              and alerts in <span className="font-mono">tardiness_alerts</span>.
               Saving re-evaluates them; Refresh re-runs the evaluation manually.
             </p>
           </div>

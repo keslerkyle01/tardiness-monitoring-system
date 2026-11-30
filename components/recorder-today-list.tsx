@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import type { AttendanceRow } from "@/lib/types";
-import { formatMinutes, formatPhtTime, todayPht } from "@/lib/types";
+import { formatMinutes, formatPhtTime, phtInputValue, todayPht } from "@/lib/types";
 
 type Row = AttendanceRow & {
   students: { school_id: string; first_name: string; last_name: string } | null;
@@ -30,6 +30,9 @@ export function RecorderTodayList() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [correctId, setCorrectId] = useState<string | null>(null);
+  const [correctValue, setCorrectValue] = useState("");
+  const [correctReason, setCorrectReason] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -78,6 +81,39 @@ export function RecorderTodayList() {
     setNotice({
       kind: "ok",
       text: `Voided ${row.students?.school_id ?? "arrival"} — record kept for history.`,
+    });
+    await reload();
+  }
+
+  function openCorrect(row: Row) {
+    setCorrectId(row.id);
+    setCorrectValue(phtInputValue(row.recorded_at));
+    setCorrectReason("");
+    setConfirmId(null);
+    setNotice(null);
+  }
+
+  async function submitCorrect(row: Row) {
+    if (!correctValue) return;
+    setBusy(true);
+    setNotice(null);
+
+    const supabase = createClient();
+    const { data, error } = await supabase.rpc("correct_arrival", {
+      p_attendance_id: row.id,
+      p_new_recorded_at: `${correctValue}:00+08:00`,
+      p_reason: correctReason.trim() || "Same-day arrival correction",
+    });
+
+    setBusy(false);
+    setCorrectId(null);
+    if (error) {
+      setNotice({ kind: "error", text: error.message });
+      return;
+    }
+    setNotice({
+      kind: "ok",
+      text: `Corrected ${row.students?.school_id ?? "arrival"} — status is now ${data?.status ?? "updated"}.`,
     });
     await reload();
   }
@@ -150,6 +186,41 @@ export function RecorderTodayList() {
                     <span className="text-xs text-zinc-500">
                       Voided: {row.void_reason ?? ""}
                     </span>
+                  ) : correctId === row.id ? (
+                    <div className="flex flex-col gap-1">
+                      <input
+                        type="datetime-local"
+                        value={correctValue}
+                        onChange={(e) => setCorrectValue(e.target.value)}
+                        disabled={busy}
+                        className="rounded-md border border-black/15 bg-transparent px-2 py-1 text-xs outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                      />
+                      <input
+                        value={correctReason}
+                        onChange={(e) => setCorrectReason(e.target.value)}
+                        placeholder="Reason (required by policy)"
+                        disabled={busy}
+                        className="rounded-md border border-black/15 bg-transparent px-2 py-1 text-xs outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                      />
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => void submitCorrect(row)}
+                          disabled={busy || !correctValue}
+                          className="rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background disabled:opacity-50"
+                        >
+                          {busy ? "Saving…" : "Save"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCorrectId(null)}
+                          disabled={busy}
+                          className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium dark:border-white/20"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
                   ) : confirmId === row.id ? (
                     <div className="flex gap-1">
                       <button
@@ -169,16 +240,26 @@ export function RecorderTodayList() {
                       </button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setConfirmId(row.id);
-                        setNotice(null);
-                      }}
-                      className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
-                    >
-                      Void
-                    </button>
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openCorrect(row)}
+                        className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+                      >
+                        Correct
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmId(row.id);
+                          setCorrectId(null);
+                          setNotice(null);
+                        }}
+                        className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+                      >
+                        Void
+                      </button>
+                    </div>
                   )}
                 </td>
               </tr>

@@ -86,6 +86,8 @@ export function AnalyticsDashboard() {
   const [attendance, setAttendance] = useState<AttendanceLite[]>([]);
   const [threshold, setThreshold] = useState(5);
   const [trendWindow, setTrendWindow] = useState(3);
+  const [thresholdRuleActive, setThresholdRuleActive] = useState(true);
+  const [trendRuleActive, setTrendRuleActive] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,7 +103,7 @@ export function AnalyticsDashboard() {
 
     async function load() {
       const supabase = createClient();
-      const [studentsResult, sectionsResult, enrollmentsResult, attendanceResult, settingsResult] =
+      const [studentsResult, sectionsResult, enrollmentsResult, attendanceResult, settingsResult, rulesResult] =
         await Promise.all([
           supabase
             .from("students")
@@ -125,6 +127,10 @@ export function AnalyticsDashboard() {
             .select("late_threshold_count, trend_window_weeks")
             .eq("id", 1)
             .maybeSingle(),
+          supabase
+            .from("alert_rules")
+            .select("rule_type, late_threshold, trend_window_weeks, is_active")
+            .order("rule_name"),
         ]);
 
       if (!active) return;
@@ -139,15 +145,44 @@ export function AnalyticsDashboard() {
         setLoading(false);
         return;
       }
+      if (rulesResult.error) {
+        setError(rulesResult.error.message);
+        setLoading(false);
+        return;
+      }
 
       setStudents((studentsResult.data ?? []) as StudentRecord[]);
       setSections((sectionsResult.data ?? []) as SectionRecord[]);
       setEnrollments((enrollmentsResult.data ?? []) as EnrollmentRecord[]);
       setAttendance((attendanceResult.data ?? []) as AttendanceLite[]);
 
+      // alert_rules is the source of truth; system_settings is only the
+      // fallback when a rule's value is missing (same as evaluate_alerts()).
       if (settingsResult.data) {
         setThreshold(settingsResult.data.late_threshold_count);
         setTrendWindow(settingsResult.data.trend_window_weeks);
+      }
+      const rules = (rulesResult.data ?? []) as {
+        rule_type: string | null;
+        late_threshold: number | null;
+        trend_window_weeks: number | null;
+        is_active: boolean;
+      }[];
+      const thresholdRule = rules.find(
+        (rule) => rule.rule_type === "threshold" && rule.is_active,
+      );
+      const trendRule = rules.find(
+        (rule) => rule.rule_type === "trend" && rule.is_active,
+      );
+      if (thresholdRule?.late_threshold != null) {
+        setThreshold(thresholdRule.late_threshold);
+      }
+      if (trendRule?.trend_window_weeks != null) {
+        setTrendWindow(trendRule.trend_window_weeks);
+      }
+      if (rules.length > 0) {
+        setThresholdRuleActive(Boolean(thresholdRule));
+        setTrendRuleActive(Boolean(trendRule));
       }
 
       setLoading(false);
@@ -331,36 +366,58 @@ export function AnalyticsDashboard() {
       increasing: boolean;
     }[] = [];
 
+    // Zero-filled window of the last `trendWindow` Monday–Sunday weeks ending
+    // with the current week — the same series _is_increasing_trend() receives
+    // in evaluate_alerts(): strictly increasing for every adjacent pair and a
+    // non-zero current week. Weeks without lates count as zero.
+    const currentWeek = weekStart(today);
+    const windowWeeks: string[] = [];
+    for (let offset = trendWindow - 1; offset >= 0; offset--) {
+      windowWeeks.push(addDays(currentWeek, -offset * 7));
+    }
+
     for (const student of scopedStudents) {
       const stat = allTimeStats.get(student.id);
       if (!stat) continue;
 
       const weeks = weeklyAlertByStudent.get(student.id);
-      let increasing = false;
-      if (weeks) {
-        const recent = [...weeks.keys()].sort().slice(-trendWindow);
-        if (recent.length >= 2) {
-          increasing = recent.every((week, index) => {
-            if (index === 0) return true;
-            return (weeks.get(week) ?? 0) > (weeks.get(recent[index - 1]) ?? 0);
-          });
+      const series = windowWeeks.map((week) => weeks?.get(week) ?? 0);
+
+      let increasing = series.length >= 2 && series[series.length - 1] > 0;
+      if (increasing) {
+        for (let index = 1; index < series.length; index++) {
+          if (series[index] <= series[index - 1]) {
+            increasing = false;
+            break;
+          }
         }
       }
 
-      const thresholdReached = stat.lateCount >= threshold;
-      if (thresholdReached || increasing) {
+      const thresholdReached =
+        thresholdRuleActive && stat.lateCount >= threshold;
+      const trendFlagged = trendRuleActive && increasing;
+      if (thresholdReached || trendFlagged) {
         result.push({
           student,
           lateCount: stat.lateCount,
           totalMinutes: stat.totalMinutes,
           thresholdReached,
-          increasing,
+          increasing: trendFlagged,
         });
       }
     }
 
     return result.sort((a, b) => b.lateCount - a.lateCount);
-  }, [scopedStudents, allTimeStats, weeklyAlertByStudent, threshold, trendWindow]);
+  }, [
+    scopedStudents,
+    allTimeStats,
+    weeklyAlertByStudent,
+    threshold,
+    trendWindow,
+    thresholdRuleActive,
+    trendRuleActive,
+    today,
+  ]);
 
   const dailyData = useMemo(() => {
     const counts = new Map<string, number>();

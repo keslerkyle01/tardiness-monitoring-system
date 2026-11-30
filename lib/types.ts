@@ -169,6 +169,19 @@ export type TardinessAlertRow = {
     | null;
 };
 
+export type AuditLogRow = {
+  id: string;
+  entity_type: string;
+  entity_id: string;
+  action: string;
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown> | null;
+  reason: string | null;
+  performed_by: string | null;
+  performed_at: string;
+  profiles: { full_name: string | null } | null;
+};
+
 export function formatPhtTime(iso: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("en-PH", {
@@ -196,6 +209,23 @@ export function nowLocalInputValue(): string {
     minute: "2-digit",
     hour12: false,
   }).formatToParts(new Date());
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+
+// Converts any ISO timestamp to a `datetime-local` value in PHT (+08:00).
+// PostgREST returns timestamptz in UTC, so slicing the raw string would
+// prefill a control with the wrong (UTC) time.
+export function phtInputValue(iso: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date(iso));
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }

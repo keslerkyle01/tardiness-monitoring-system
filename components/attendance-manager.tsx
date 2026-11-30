@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import type { AttendanceRow } from "@/lib/types";
-import { formatPhtTime, todayPht } from "@/lib/types";
+import { formatPhtTime, phtInputValue, todayPht } from "@/lib/types";
 
 type Row = AttendanceRow & {
   students: { school_id: string; first_name: string; last_name: string } | null;
@@ -69,7 +69,7 @@ export function AttendanceManager() {
 
   function openPanel(row: Row, mode: "correct" | "void") {
     setPanel({ id: row.id, mode });
-    setValue(mode === "correct" ? row.recorded_at.slice(0, 16) : "");
+    setValue(mode === "correct" ? phtInputValue(row.recorded_at) : "");
     setReason("");
     setNotice(null);
   }
