@@ -36,7 +36,7 @@ function BarChart({ data }: { data: { label: string; value: number }[] }) {
   const max = Math.max(1, ...data.map((item) => item.value));
 
   if (data.length === 0) {
-    return <p className="py-10 text-center text-sm text-zinc-500">No data.</p>;
+    return <p className="py-10 text-center text-sm text-slate-500">No data.</p>;
   }
 
   return (
@@ -46,17 +46,17 @@ function BarChart({ data }: { data: { label: string; value: number }[] }) {
           key={`${item.label}-${index}`}
           className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
         >
-          <span className="text-[10px] tabular-nums text-zinc-500">
+          <span className="text-[10px] tabular-nums text-slate-500">
             {item.value > 0 ? item.value : ""}
           </span>
           <div
-            className="w-full rounded-t bg-foreground"
+            className="w-full rounded-t bg-blue-700"
             style={{
               height: `${(item.value / max) * 120}px`,
               minHeight: item.value > 0 ? 2 : 0,
             }}
           />
-          <span className="w-full truncate text-center text-[10px] text-zinc-500">
+          <span className="w-full truncate text-center text-[10px] text-slate-500">
             {item.label}
           </span>
         </div>
@@ -67,9 +67,13 @@ function BarChart({ data }: { data: { label: string; value: number }[] }) {
 
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl border border-black/10 p-5 dark:border-white/10">
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>
+    <div className="rounded-lg border border-slate-200 bg-white shadow-sm p-5">
+      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        {label}
+      </p>
+      <p className="mt-2 text-3xl font-bold tabular-nums tracking-tight text-slate-900">
+        {value}
+      </p>
     </div>
   );
 }
@@ -522,12 +526,12 @@ export function AnalyticsDashboard() {
   const averageMinutes = totalLate > 0 ? totalMinutes / totalLate : 0;
 
   if (loading) {
-    return <p className="text-sm text-zinc-500">Loading analytics…</p>;
+    return <p className="text-sm text-slate-500">Loading analytics…</p>;
   }
 
   if (error) {
     return (
-      <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
+      <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
         {error}
       </p>
     );
@@ -541,7 +545,7 @@ export function AnalyticsDashboard() {
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value as Period)}
-            className="mt-1 block rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             <option value="all">All time</option>
             <option value="month">This month</option>
@@ -553,7 +557,7 @@ export function AnalyticsDashboard() {
           <select
             value={gradeFilter}
             onChange={(e) => setGradeFilter(e.target.value)}
-            className="mt-1 block rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">All grades</option>
             {gradeOptions.map((grade) => (
@@ -568,7 +572,7 @@ export function AnalyticsDashboard() {
           <select
             value={sectionFilter}
             onChange={(e) => setSectionFilter(e.target.value)}
-            className="mt-1 block rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">All sections</option>
             {sectionOptions.map((section) => (
@@ -588,9 +592,9 @@ export function AnalyticsDashboard() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-black/10 p-5 dark:border-white/10">
-          <h3 className="text-sm font-semibold">Late arrivals per day</h3>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="rounded-lg border border-slate-200 bg-white shadow-sm p-5">
+          <h3 className="text-base font-semibold text-slate-900">Late arrivals per day</h3>
+          <p className="mt-1 text-xs text-slate-500">
             {period === "week"
               ? "Current week (PHT)"
               : period === "month"
@@ -603,9 +607,9 @@ export function AnalyticsDashboard() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-black/10 p-5 dark:border-white/10">
-          <h3 className="text-sm font-semibold">Weekly late arrivals</h3>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="rounded-lg border border-slate-200 bg-white shadow-sm p-5">
+          <h3 className="text-base font-semibold text-slate-900">Weekly late arrivals</h3>
+          <p className="mt-1 text-xs text-slate-500">
             Last 8 weeks across the selected grade/section
           </p>
           <div className="mt-4">
@@ -614,11 +618,11 @@ export function AnalyticsDashboard() {
         </div>
       </div>
 
-      <div className="mt-6 rounded-xl border border-black/10 p-5 dark:border-white/10">
+      <div className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold">Student weekly trend</h3>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            <h3 className="text-base font-semibold text-slate-900">Student weekly trend</h3>
+            <p className="mt-1 text-xs text-slate-500">
               Consecutive-week late arrivals for one student
             </p>
           </div>
@@ -627,7 +631,7 @@ export function AnalyticsDashboard() {
             <select
               value={trendStudentId}
               onChange={(e) => setSelectedTrendId(e.target.value)}
-              className="mt-1 block rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+              className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             >
               {scopedStudents.length === 0 && (
                 <option value="">No students</option>
@@ -646,44 +650,44 @@ export function AnalyticsDashboard() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="overflow-hidden rounded-xl border border-black/10 dark:border-white/10">
-          <div className="flex items-center justify-between border-b border-black/10 px-4 py-3 dark:border-white/10">
-            <h3 className="text-sm font-semibold">Most frequent (selected period)</h3>
-            <span className="text-xs text-zinc-500">Top 10</span>
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+            <h3 className="text-base font-semibold text-slate-900">Most frequent (selected period)</h3>
+            <span className="text-xs text-slate-500">Top 10</span>
           </div>
           <table className="w-full text-sm">
-            <thead className="bg-black/[.04] text-left dark:bg-white/[.05]">
+            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-2.5 font-medium">Student</th>
-                <th className="px-4 py-2.5 font-medium">Late</th>
-                <th className="px-4 py-2.5 font-medium">Total</th>
-                <th className="px-4 py-2.5 font-medium">Average</th>
+                <th className="px-4 py-3 font-medium">Student</th>
+                <th className="px-4 py-3 font-medium">Late</th>
+                <th className="px-4 py-3 font-medium">Total</th>
+                <th className="px-4 py-3 font-medium">Average</th>
               </tr>
             </thead>
             <tbody>
               {periodStats.slice(0, 10).map((stat) => (
                 <tr
                   key={stat.student.id}
-                  className="border-t border-black/10 dark:border-white/10"
+                  className="border-t border-slate-200"
                 >
-                  <td className="px-4 py-2.5">
-                    <span className="font-mono text-xs text-zinc-500">
+                  <td className="px-4 py-3">
+                    <span className="font-mono text-xs text-slate-500">
                       {stat.student.school_id}
                     </span>{" "}
                     {stat.student.last_name}, {stat.student.first_name}
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums">{stat.lateCount}</td>
-                  <td className="px-4 py-2.5 tabular-nums">
+                  <td className="px-4 py-3 tabular-nums">{stat.lateCount}</td>
+                  <td className="px-4 py-3 tabular-nums">
                     {formatMinutes(stat.totalMinutes)}
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums">
+                  <td className="px-4 py-3 tabular-nums">
                     {formatMinutes(stat.totalMinutes / stat.lateCount)}
                   </td>
                 </tr>
               ))}
               {periodStats.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-6 text-center text-zinc-500">
+                  <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
                     No late records for this period.
                   </td>
                 </tr>
@@ -692,41 +696,41 @@ export function AnalyticsDashboard() {
           </table>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-black/10 dark:border-white/10">
-          <div className="flex items-center justify-between border-b border-black/10 px-4 py-3 dark:border-white/10">
-            <h3 className="text-sm font-semibold">By section (selected period)</h3>
-            <span className="text-xs text-zinc-500">All sections</span>
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+            <h3 className="text-base font-semibold text-slate-900">By section (selected period)</h3>
+            <span className="text-xs text-slate-500">All sections</span>
           </div>
           <table className="w-full text-sm">
-            <thead className="bg-black/[.04] text-left dark:bg-white/[.05]">
+            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-2.5 font-medium">Section</th>
-                <th className="px-4 py-2.5 font-medium">Students</th>
-                <th className="px-4 py-2.5 font-medium">Late</th>
-                <th className="px-4 py-2.5 font-medium">Total</th>
+                <th className="px-4 py-3 font-medium">Section</th>
+                <th className="px-4 py-3 font-medium">Students</th>
+                <th className="px-4 py-3 font-medium">Late</th>
+                <th className="px-4 py-3 font-medium">Total</th>
               </tr>
             </thead>
             <tbody>
               {sectionSummary.map((section) => (
                 <tr
                   key={section.label}
-                  className="border-t border-black/10 dark:border-white/10"
+                  className="border-t border-slate-200"
                 >
-                  <td className="px-4 py-2.5">{section.label}</td>
-                  <td className="px-4 py-2.5 tabular-nums">
+                  <td className="px-4 py-3">{section.label}</td>
+                  <td className="px-4 py-3 tabular-nums">
                     {section.students}
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums">
+                  <td className="px-4 py-3 tabular-nums">
                     {section.lateCount}
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums">
+                  <td className="px-4 py-3 tabular-nums">
                     {formatMinutes(section.totalMinutes)}
                   </td>
                 </tr>
               ))}
               {sectionSummary.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-6 text-center text-zinc-500">
+                  <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
                     No sections match the filters.
                   </td>
                 </tr>

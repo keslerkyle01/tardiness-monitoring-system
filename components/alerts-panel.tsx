@@ -266,12 +266,12 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
   );
 
   if (loading) {
-    return <p className="text-sm text-zinc-500">Loading alerts…</p>;
+    return <p className="text-sm text-slate-500">Loading alerts…</p>;
   }
 
   if (error) {
     return (
-      <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
+      <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
         {error}
       </p>
     );
@@ -281,12 +281,12 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
     <div>
       <form
         onSubmit={saveSettings}
-        className="rounded-xl border border-black/10 p-5 dark:border-white/10"
+        className="rounded-lg border border-slate-200 bg-white shadow-sm p-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold">Alert settings</h3>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            <h3 className="text-base font-semibold text-slate-900">Alert settings</h3>
+            <p className="mt-1 text-xs text-slate-500">
               Thresholds are stored in <span className="font-mono">alert_rules</span>{" "}
               and alerts in <span className="font-mono">tardiness_alerts</span>.
               Saving re-evaluates them; Refresh re-runs the evaluation manually.
@@ -296,7 +296,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
             type="button"
             onClick={() => void refreshAlerts()}
             disabled={busy}
-            className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/[.06]"
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
           >
             {busy ? "Refreshing…" : "Refresh alerts"}
           </button>
@@ -311,7 +311,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
               value={threshold}
               onChange={(e) => setThreshold(Number(e.target.value))}
               disabled={!canEdit}
-              className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 disabled:opacity-60 dark:border-white/20 dark:focus:border-white/50"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
             />
           </label>
           <label className="text-sm">
@@ -322,7 +322,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
               value={trendWindow}
               onChange={(e) => setTrendWindow(Number(e.target.value))}
               disabled={!canEdit}
-              className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 disabled:opacity-60 dark:border-white/20 dark:focus:border-white/50"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
             />
           </label>
         </div>
@@ -337,12 +337,12 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
               !Number.isFinite(trendWindow) ||
               trendWindow < 2
             }
-            className="mt-3 rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
           >
             {busy ? "Saving…" : "Save settings"}
           </button>
         ) : (
-          <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-3 text-xs text-slate-500">
             Only administrators can change alert settings.
           </p>
         )}
@@ -350,10 +350,10 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
         {notice && (
           <p
             role="status"
-            className={`mt-3 rounded-md px-3 py-2 text-sm ${
+            className={`mt-3 rounded-lg px-3 py-2 text-sm ${
               notice.kind === "ok"
-                ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                ? "border border-blue-200 bg-blue-50 text-blue-700"
+                : "border border-red-200 bg-red-50 text-red-700"
             }`}
           >
             {notice.text}
@@ -363,10 +363,10 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
 
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold">
+          <h3 className="text-base font-semibold text-slate-900">
             Persisted alerts ({visibleAlerts.length})
           </h3>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-xs text-slate-500">
             {activeCount} unresolved · threshold {threshold} late arrivals all-time,
             or increasing over {trendWindow} consecutive weeks.
           </p>
@@ -375,7 +375,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
           <select
             value={gradeFilter}
             onChange={(e) => setGradeFilter(e.target.value)}
-            className="rounded-md border border-black/15 bg-transparent px-3 py-1.5 text-sm outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">All grades</option>
             {gradeOptions.map((grade) => (
@@ -387,7 +387,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
           <select
             value={sectionFilter}
             onChange={(e) => setSectionFilter(e.target.value)}
-            className="rounded-md border border-black/15 bg-transparent px-3 py-1.5 text-sm outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">All sections</option>
             {sectionOptions.map((section) => (
@@ -396,7 +396,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
               </option>
             ))}
           </select>
-          <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
+          <label className="flex items-center gap-2 text-xs text-slate-600">
             <input
               type="checkbox"
               checked={showResolved}
@@ -407,18 +407,18 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
         </div>
       </div>
 
-      <div className="mt-3 overflow-x-auto rounded-xl border border-black/10 dark:border-white/10">
+      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-sm">
-          <thead className="bg-black/[.04] text-left dark:bg-white/[.05]">
+          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-2.5 font-medium">Student</th>
-              <th className="px-4 py-2.5 font-medium">Grade / Section</th>
-              <th className="px-4 py-2.5 font-medium">Rule</th>
-              <th className="px-4 py-2.5 font-medium">Late count</th>
-              <th className="px-4 py-2.5 font-medium">Period</th>
-              <th className="px-4 py-2.5 font-medium">Status</th>
-              <th className="px-4 py-2.5 font-medium">Recorded</th>
-              <th className="px-4 py-2.5 font-medium">Actions</th>
+              <th className="px-4 py-3 font-medium">Student</th>
+              <th className="px-4 py-3 font-medium">Grade / Section</th>
+              <th className="px-4 py-3 font-medium">Rule</th>
+              <th className="px-4 py-3 font-medium">Late count</th>
+              <th className="px-4 py-3 font-medium">Period</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Recorded</th>
+              <th className="px-4 py-3 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -431,45 +431,45 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
               return (
                 <tr
                   key={row.id}
-                  className="border-t border-black/10 align-top dark:border-white/10"
+                  className="border-t border-slate-200 align-top"
                 >
-                  <td className="px-4 py-2.5">
-                    <span className="font-mono text-xs text-zinc-500">
+                  <td className="px-4 py-3">
+                    <span className="font-mono text-xs text-slate-500">
                       {row.students?.school_id ?? "—"}
                     </span>{" "}
                     {row.students
                       ? `${row.students.last_name}, ${row.students.first_name}`
                       : "Unknown student"}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-3">
                     {[row.sections?.grade_level, row.sections?.section_name]
                       .filter(Boolean)
                       .join(" · ") || "—"}
                   </td>
-                  <td className="px-4 py-2.5">{row.alert_rules?.rule_name ?? "—"}</td>
-                  <td className="px-4 py-2.5 tabular-nums">{row.late_count}</td>
-                  <td className="px-4 py-2.5 tabular-nums">
+                  <td className="px-4 py-3">{row.alert_rules?.rule_name ?? "—"}</td>
+                  <td className="px-4 py-3 tabular-nums">{row.late_count}</td>
+                  <td className="px-4 py-3 tabular-nums">
                     {periodStart} → {periodEnd}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-3">
                     <span
                       className={
                         resolved
-                          ? "rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-white/10 dark:text-zinc-400"
+                          ? "rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600"
                           : acknowledged
-                            ? "rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-                            : "rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                            ? "rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700"
+                            : "rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700"
                       }
                     >
                       {row.status}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 tabular-nums">
+                  <td className="px-4 py-3 tabular-nums">
                     {formatPhtTime(row.created_at)}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-3">
                     {resolved ? (
-                      <span className="text-xs text-zinc-500">
+                      <span className="text-xs text-slate-500">
                         {row.resolution_notes ?? "Resolved"}
                       </span>
                     ) : (
@@ -478,7 +478,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
                           type="button"
                           onClick={() => void reviewAlert(row, "acknowledge")}
                           disabled={reviewingId === row.id}
-                          className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/[.06]"
+                          className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
                         >
                           Acknowledge
                         </button>
@@ -486,7 +486,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
                           type="button"
                           onClick={() => void reviewAlert(row, "resolve")}
                           disabled={reviewingId === row.id}
-                          className="rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+                          className="rounded-lg bg-blue-700 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
                         >
                           Resolve
                         </button>
@@ -498,7 +498,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
             })}
             {visibleAlerts.length === 0 && (
               <tr>
-                <td colSpan={8} className="px-4 py-6 text-center text-zinc-500">
+                <td colSpan={8} className="px-4 py-6 text-center text-slate-500">
                   No alerts match the filters.
                 </td>
               </tr>

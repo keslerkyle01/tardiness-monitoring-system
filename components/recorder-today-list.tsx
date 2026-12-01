@@ -121,11 +121,11 @@ export function RecorderTodayList() {
   return (
     <div className="mt-8">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Today&apos;s arrivals ({todayPht()})</h3>
+        <h3 className="text-base font-semibold text-slate-900">Today&apos;s arrivals ({todayPht()})</h3>
         <button
           type="button"
           onClick={() => void reload()}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-slate-50"
         >
           Refresh
         </button>
@@ -134,56 +134,56 @@ export function RecorderTodayList() {
       {notice && (
         <p
           role="status"
-          className={`mt-3 rounded-md px-3 py-2 text-sm ${
+          className={`mt-3 rounded-lg px-3 py-2 text-sm ${
             notice.kind === "ok"
-              ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+              ? "border border-blue-200 bg-blue-50 text-blue-700"
+              : "border border-red-200 bg-red-50 text-red-700"
           }`}
         >
           {notice.text}
         </p>
       )}
 
-      <div className="mt-3 overflow-x-auto rounded-xl border border-black/10 dark:border-white/10">
+      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-sm">
-          <thead className="bg-black/[.04] text-left dark:bg-white/[.05]">
+          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-2.5 font-medium">School ID</th>
-              <th className="px-4 py-2.5 font-medium">Student</th>
-              <th className="px-4 py-2.5 font-medium">Arrival (PHT)</th>
-              <th className="px-4 py-2.5 font-medium">Status</th>
-              <th className="px-4 py-2.5 font-medium">Minutes late</th>
-              <th className="px-4 py-2.5 font-medium">Actions</th>
+              <th className="px-4 py-3 font-medium">School ID</th>
+              <th className="px-4 py-3 font-medium">Student</th>
+              <th className="px-4 py-3 font-medium">Arrival (PHT)</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Minutes late</th>
+              <th className="px-4 py-3 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr
                 key={row.id}
-                className="border-t border-black/10 align-top dark:border-white/10"
+                className="border-t border-slate-200 align-top"
               >
-                <td className="px-4 py-2.5 font-mono">
+                <td className="px-4 py-3 font-mono">
                   {row.students?.school_id ?? "—"}
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-3">
                   {row.students
                     ? `${row.students.first_name} ${row.students.last_name}`
                     : "—"}
                 </td>
-                <td className="px-4 py-2.5 tabular-nums">
+                <td className="px-4 py-3 tabular-nums">
                   {formatPhtTime(row.recorded_at)}
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-3">
                   <StatusBadge status={row.status} />
                 </td>
-                <td className="px-4 py-2.5 tabular-nums">
+                <td className="px-4 py-3 tabular-nums">
                   {row.minutes_late && row.minutes_late > 0
                     ? formatMinutes(row.minutes_late)
                     : "—"}
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-3">
                   {row.voided_at ? (
-                    <span className="text-xs text-zinc-500">
+                    <span className="text-xs text-slate-500">
                       Voided: {row.void_reason ?? ""}
                     </span>
                   ) : correctId === row.id ? (
@@ -193,21 +193,21 @@ export function RecorderTodayList() {
                         value={correctValue}
                         onChange={(e) => setCorrectValue(e.target.value)}
                         disabled={busy}
-                        className="rounded-md border border-black/15 bg-transparent px-2 py-1 text-xs outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                        className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                       />
                       <input
                         value={correctReason}
                         onChange={(e) => setCorrectReason(e.target.value)}
                         placeholder="Reason (required by policy)"
                         disabled={busy}
-                        className="rounded-md border border-black/15 bg-transparent px-2 py-1 text-xs outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                        className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                       />
                       <div className="flex gap-1">
                         <button
                           type="button"
                           onClick={() => void submitCorrect(row)}
                           disabled={busy || !correctValue}
-                          className="rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background disabled:opacity-50"
+                          className="rounded-lg bg-blue-700 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
                         >
                           {busy ? "Saving…" : "Save"}
                         </button>
@@ -215,7 +215,7 @@ export function RecorderTodayList() {
                           type="button"
                           onClick={() => setCorrectId(null)}
                           disabled={busy}
-                          className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium dark:border-white/20"
+                          className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium"
                         >
                           Cancel
                         </button>
@@ -227,14 +227,14 @@ export function RecorderTodayList() {
                         type="button"
                         onClick={() => void voidRow(row)}
                         disabled={busy}
-                        className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
+                        className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
                       >
                         Confirm
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmId(null)}
-                        className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium dark:border-white/20"
+                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium"
                       >
                         Cancel
                       </button>
@@ -244,7 +244,7 @@ export function RecorderTodayList() {
                       <button
                         type="button"
                         onClick={() => openCorrect(row)}
-                        className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50"
                       >
                         Correct
                       </button>
@@ -255,7 +255,7 @@ export function RecorderTodayList() {
                           setCorrectId(null);
                           setNotice(null);
                         }}
-                        className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50"
                       >
                         Void
                       </button>
@@ -266,7 +266,7 @@ export function RecorderTodayList() {
             ))}
             {!loading && rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-zinc-500">
+                <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
                   No arrivals recorded today yet.
                 </td>
               </tr>

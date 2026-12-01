@@ -120,13 +120,13 @@ export function AttendanceManager() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="mt-1 block rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           />
         </label>
         <button
           type="button"
           onClick={() => void reload(date)}
-          className="rounded-md border border-black/15 px-4 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-50"
         >
           Refresh
         </button>
@@ -135,69 +135,69 @@ export function AttendanceManager() {
       {notice && (
         <p
           role="status"
-          className={`mt-4 rounded-md px-3 py-2 text-sm ${
+          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
             notice.kind === "ok"
-              ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+              ? "border border-blue-200 bg-blue-50 text-blue-700"
+              : "border border-red-200 bg-red-50 text-red-700"
           }`}
         >
           {notice.text}
         </p>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-black/10 dark:border-white/10">
+      <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-sm">
-          <thead className="bg-black/[.04] text-left dark:bg-white/[.05]">
+          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-2.5 font-medium">School ID</th>
-              <th className="px-4 py-2.5 font-medium">Student</th>
-              <th className="px-4 py-2.5 font-medium">Arrival (PHT)</th>
-              <th className="px-4 py-2.5 font-medium">Status</th>
-              <th className="px-4 py-2.5 font-medium">Flags</th>
-              <th className="px-4 py-2.5 font-medium">Actions</th>
+              <th className="px-4 py-3 font-medium">School ID</th>
+              <th className="px-4 py-3 font-medium">Student</th>
+              <th className="px-4 py-3 font-medium">Arrival (PHT)</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Flags</th>
+              <th className="px-4 py-3 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr
                 key={row.id}
-                className="border-t border-black/10 align-top dark:border-white/10"
+                className="border-t border-slate-200 align-top"
               >
-                <td className="px-4 py-2.5 font-mono">
+                <td className="px-4 py-3 font-mono">
                   {row.students?.school_id ?? "—"}
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-3">
                   {row.students
                     ? `${row.students.first_name} ${row.students.last_name}`
                     : "—"}
                 </td>
-                <td className="px-4 py-2.5 tabular-nums">
+                <td className="px-4 py-3 tabular-nums">
                   {formatPhtTime(row.recorded_at)}
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-3">
                   <StatusBadge status={row.status} />
                 </td>
-                <td className="px-4 py-2.5 text-xs text-zinc-500 dark:text-zinc-400">
+                <td className="px-4 py-3 text-xs text-slate-500">
                   {row.voided_at
                     ? `Voided: ${row.void_reason ?? ""}`
                     : row.is_excused
                       ? `Excused: ${row.excuse_reason ?? ""}`
                       : ""}
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-3">
                   {!row.voided_at && (
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => openPanel(row, "correct")}
-                        className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50"
                       >
                         Correct
                       </button>
                       <button
                         type="button"
                         onClick={() => openPanel(row, "void")}
-                        className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50"
                       >
                         Void
                       </button>
@@ -208,7 +208,7 @@ export function AttendanceManager() {
             ))}
             {!loading && rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-zinc-500">
+                <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
                   No attendance records for {date}.
                 </td>
               </tr>
@@ -220,9 +220,9 @@ export function AttendanceManager() {
       {panel && (
         <form
           onSubmit={submit}
-          className="mt-4 rounded-xl border border-black/10 p-5 dark:border-white/10"
+          className="mt-4 rounded-lg border border-slate-200 bg-white shadow-sm p-5"
         >
-          <h3 className="text-sm font-semibold">
+          <h3 className="text-base font-semibold text-slate-900">
             {panel.mode === "correct" ? "Correct arrival" : "Void arrival"}
           </h3>
           {panel.mode === "correct" && (
@@ -232,7 +232,7 @@ export function AttendanceManager() {
                 type="datetime-local"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
             </label>
           )}
@@ -246,21 +246,21 @@ export function AttendanceManager() {
                   ? "e.g. Clock sync correction"
                   : "e.g. Duplicate entry"
               }
-              className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             />
           </label>
           <div className="mt-3 flex gap-2">
             <button
               type="submit"
               disabled={busy}
-              className="rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
             >
               {busy ? "Saving…" : panel.mode === "correct" ? "Save correction" : "Void record"}
             </button>
             <button
               type="button"
               onClick={() => setPanel(null)}
-              className="rounded-md border border-black/15 px-4 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-50"
             >
               Cancel
             </button>

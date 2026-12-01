@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AttendanceManager } from "@/components/attendance-manager";
 import { AttendanceRecorder } from "@/components/attendance-recorder";
 import { AlertsPanel } from "@/components/alerts-panel";
@@ -23,129 +23,337 @@ type DashboardTabsProps = {
   role: string;
 };
 
+const HEADINGS: Record<TabKey, { title: string; description: string }> = {
+  entry: {
+    title: "Record tardiness",
+    description:
+      "Look up a student by school ID, then record a live arrival or encode a past arrival. Minutes late are computed automatically against the 06:00 PHT time-in.",
+  },
+  records: {
+    title: "Attendance records",
+    description:
+      "Review any day's arrivals, correct an encoded time, or void a record. Every change is written to the audit log.",
+  },
+  students: {
+    title: "Students",
+    description:
+      "Register the students to monitor, and keep their grade level and section up to date. Only active students can have arrivals encoded.",
+  },
+  analytics: {
+    title: "Analytics",
+    description:
+      "Tardiness frequency, accumulated minutes, and punctuality trends by grade level and section.",
+  },
+  alerts: {
+    title: "Monitoring alerts",
+    description:
+      "Students who reached the tardiness threshold or show a consistently increasing trend are flagged for further monitoring.",
+  },
+  reports: {
+    title: "Reports",
+    description:
+      "Generate individual, section, or overall tardiness reports and download them as PDF or Excel.",
+  },
+  audit: {
+    title: "Audit log",
+    description:
+      "Every recorded change to attendance, students, sections, enrollments, settings, rules, and alerts — newest first.",
+  },
+};
+
+const ICONS: Record<TabKey, ReactNode> = {
+  entry: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-5 w-5"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  ),
+  records: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-5 w-5"
+    >
+      <path d="M8 6h11M8 12h11M8 18h11" />
+      <path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+    </svg>
+  ),
+  students: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-5 w-5"
+    >
+      <circle cx="9" cy="8" r="3.25" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+      <path d="M16 5.5a3.25 3.25 0 0 1 0 6M17.5 19a5.5 5.5 0 0 0-2-4.3" />
+    </svg>
+  ),
+  analytics: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-5 w-5"
+    >
+      <path d="M4 19V5" />
+      <path d="M4 19h16" />
+      <path d="M8 19v-6M12.5 19V8M17 19v-9" />
+    </svg>
+  ),
+  alerts: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-5 w-5"
+    >
+      <path d="M18 8a6 6 0 1 0-12 0c0 4-2 5-2 5h16s-2-1-2-5" />
+      <path d="M10.5 20a2 2 0 0 0 3 0" />
+    </svg>
+  ),
+  reports: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-5 w-5"
+    >
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
+      <path d="M9 13h6M9 17h4" />
+    </svg>
+  ),
+  audit: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-5 w-5"
+    >
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" />
+      <path d="M3.5 4.5V9H8" />
+      <path d="M12 8v4.5l3 1.8" />
+    </svg>
+  ),
+};
+
+function CollapseIcon({ collapsed }: { collapsed: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="h-5 w-5"
+    >
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <path d="M9 4v16" />
+      {collapsed ? (
+        <path d="M13.5 10l2 2-2 2" />
+      ) : (
+        <path d="M15.5 10l-2 2 2 2" />
+      )}
+    </svg>
+  );
+}
+
 export function DashboardTabs({ role }: DashboardTabsProps) {
   const isAdmin = role === "admin";
   const [active, setActive] = useState<TabKey>("entry");
+  const [collapsed, setCollapsed] = useState(false);
 
-  const tabs: { key: TabKey; label: string }[] = [
+  const mainTabs: { key: TabKey; label: string }[] = [
     { key: "entry", label: "Daily entry" },
+  ];
+
+  if (isAdmin) {
+    mainTabs.push({ key: "records", label: "Records" });
+  }
+
+  mainTabs.push(
     { key: "students", label: "Students" },
     { key: "analytics", label: "Analytics" },
     { key: "alerts", label: "Alerts" },
     { key: "reports", label: "Reports" },
-  ];
+  );
 
-  if (isAdmin) {
-    tabs.splice(1, 0, { key: "records", label: "Records" });
-    tabs.push({ key: "audit", label: "Audit log" });
+  const systemTabs: { key: TabKey; label: string }[] = isAdmin
+    ? [{ key: "audit", label: "Audit log" }]
+    : [];
+
+  const heading = HEADINGS[active];
+
+  function renderTab(tab: { key: TabKey; label: string }) {
+    const selected = active === tab.key;
+    return (
+      <button
+        key={tab.key}
+        type="button"
+        role="tab"
+        aria-selected={selected}
+        title={tab.label}
+        onClick={() => setActive(tab.key)}
+        className={`flex w-full items-center overflow-hidden rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+          selected
+            ? "bg-blue-700 text-white shadow-sm"
+            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+        }`}
+      >
+        <span
+          className={`flex h-5 w-5 shrink-0 items-center justify-center ${
+            selected ? "text-white" : "text-slate-500"
+          }`}
+        >
+          {ICONS[tab.key]}
+        </span>
+        <span
+          aria-hidden={collapsed}
+          className={`overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-200 ease-out ${
+            collapsed
+              ? "ml-0 max-w-0 opacity-0"
+              : "ml-3 max-w-[10rem] opacity-100"
+          }`}
+        >
+          {tab.label}
+        </span>
+      </button>
+    );
+  }
+
+  function groupLabel(text: string) {
+    return (
+      <p
+        aria-hidden={collapsed}
+        className={`hidden overflow-hidden whitespace-nowrap text-xs font-medium uppercase tracking-wide text-slate-500 transition-[max-height,opacity,margin] duration-200 ease-out lg:block ${
+          collapsed
+            ? "mb-0 mt-0 max-h-0 opacity-0"
+            : "mb-2 mt-5 max-h-6 pl-3.5 opacity-100"
+        }`}
+      >
+        {text}
+      </p>
+    );
   }
 
   return (
-    <div>
-      <div
-        role="tablist"
-        className="flex flex-wrap gap-2 border-b border-black/10 pb-3 dark:border-white/10"
+    <div className="flex min-h-[calc(100vh-4rem)] flex-1 items-stretch">
+      <aside
+        className={`sticky top-16 h-[calc(100vh-4rem)] shrink-0 self-start overflow-y-auto overflow-x-hidden border-r border-slate-200 bg-white transition-[width] duration-200 ease-out w-16 ${
+          collapsed ? "lg:w-16" : "lg:w-60"
+        }`}
       >
-        {tabs.map((tab) => {
-          const selected = active === tab.key;
-          return (
+        <div className="flex h-full flex-col px-2 py-4">
+          <nav
+            role="tablist"
+            aria-label="Workspace sections"
+            aria-orientation="vertical"
+            className="flex flex-col gap-1"
+          >
+            {mainTabs.map(renderTab)}
+
+            {systemTabs.length > 0 && (
+              <>
+                {groupLabel("System")}
+                {systemTabs.map(renderTab)}
+              </>
+            )}
+          </nav>
+
+          <div className="mt-auto hidden border-t border-slate-200 pt-2 lg:block">
             <button
-              key={tab.key}
               type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setActive(tab.key)}
-              className={
-                selected
-                  ? "rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background"
-                  : "rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
-              }
+              onClick={() => setCollapsed((value) => !value)}
+              aria-expanded={!collapsed}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="flex w-full items-center overflow-hidden rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
             >
-              {tab.label}
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center text-slate-500">
+                <CollapseIcon collapsed={collapsed} />
+              </span>
+              <span
+                aria-hidden={collapsed}
+                className={`overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-200 ease-out ${
+                  collapsed
+                    ? "ml-0 max-w-0 opacity-0"
+                    : "ml-3 max-w-[10rem] opacity-100"
+                }`}
+              >
+                Collapse
+              </span>
             </button>
-          );
-        })}
-      </div>
+          </div>
+        </div>
+      </aside>
 
-      <div className="mt-5">
-        {active === "entry" && (
-          <>
-            <h2 className="text-base font-semibold">Record tardiness</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Look up a student by school ID, then record a live arrival or encode
-              a past arrival. Minutes late are computed automatically against the
-              06:00 PHT time-in.
-            </p>
-            <AttendanceRecorder />
-            <RecorderTodayList />
-          </>
-        )}
+      <div className="min-w-0 flex-1">
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="border-b border-slate-200 pb-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+              {heading.title}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">{heading.description}</p>
+          </div>
 
-        {active === "records" && isAdmin && (
-          <>
-            <h2 className="text-base font-semibold">Attendance records</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Review any day&apos;s arrivals, correct an encoded time, or void a
-              record. Every change is written to the audit log.
-            </p>
-            <AttendanceManager />
-          </>
-        )}
+          <div className="mt-5">
+            {active === "entry" && (
+              <>
+                <AttendanceRecorder />
+                <RecorderTodayList />
+              </>
+            )}
 
-        {active === "students" && (
-          <>
-            <h2 className="text-base font-semibold">Students</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Register the students to monitor, and keep their grade level and
-              section up to date. Only active students can have arrivals encoded.
-            </p>
-            <StudentManager />
-          </>
-        )}
+            {active === "records" && isAdmin && <AttendanceManager />}
 
-        {active === "analytics" && (
-          <>
-            <h2 className="text-base font-semibold">Analytics</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Tardiness frequency, accumulated minutes, and punctuality trends by
-              grade level and section.
-            </p>
-            <AnalyticsDashboard />
-          </>
-        )}
+            {active === "students" && <StudentManager />}
 
-        {active === "alerts" && (
-          <>
-            <h2 className="text-base font-semibold">Monitoring alerts</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Students who reached the tardiness threshold or show a consistently
-              increasing trend are flagged for further monitoring.
-            </p>
-            <AlertsPanel role={role} />
-          </>
-        )}
+            {active === "analytics" && <AnalyticsDashboard />}
 
-        {active === "reports" && (
-          <>
-            <h2 className="text-base font-semibold">Reports</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Generate individual, section, or overall tardiness reports and
-              download them as PDF or Excel.
-            </p>
-            <ReportsPanel />
-          </>
-        )}
+            {active === "alerts" && <AlertsPanel role={role} />}
 
-        {active === "audit" && isAdmin && (
-          <>
-            <h2 className="text-base font-semibold">Audit log</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Every recorded change to attendance, students, sections,
-              enrollments, settings, rules, and alerts — newest first.
-            </p>
-            <AuditLogPanel />
-          </>
-        )}
+            {active === "reports" && <ReportsPanel />}
+
+            {active === "audit" && isAdmin && <AuditLogPanel />}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ import { requireResearcher } from "@/lib/auth";
 export default function DashboardPage() {
   return (
     <Suspense
-      fallback={<p className="text-sm text-zinc-500">Loading workspace…</p>}
+      fallback={<p className="text-sm text-slate-500">Loading workspace…</p>}
     >
       <DashboardWorkspace />
     </Suspense>

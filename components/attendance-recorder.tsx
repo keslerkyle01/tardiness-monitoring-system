@@ -210,32 +210,32 @@ export function AttendanceRecorder() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form
           onSubmit={lookup}
-          className="rounded-xl border border-black/10 p-5 dark:border-white/10"
+          className="rounded-lg border border-slate-200 bg-white shadow-sm p-5"
         >
-          <h3 className="text-sm font-semibold">Find student</h3>
+          <h3 className="text-base font-semibold text-slate-900">Find student</h3>
           <label className="mt-3 block text-sm">
             School ID
             <input
               value={schoolId}
               onChange={(e) => setSchoolId(e.target.value)}
               placeholder="e.g. 2026-0001"
-              className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 font-mono uppercase outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono uppercase outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             />
           </label>
           <button
             type="submit"
             disabled={busy || schoolId.trim().length === 0}
-            className="mt-3 w-full rounded-md bg-foreground py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="mt-3 w-full rounded-lg bg-blue-700 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
           >
             {busy ? "Working…" : "Look up"}
           </button>
 
           {student && (
-            <div className="mt-4 rounded-lg bg-black/[.03] p-3 text-sm dark:bg-white/[.05]">
+            <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
               <p className="font-medium">
                 {student.first_name} {student.last_name}
               </p>
-              <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="font-mono text-xs text-slate-500">
                 {student.school_id}
               </p>
             </div>
@@ -244,10 +244,10 @@ export function AttendanceRecorder() {
           {notice && (
             <p
               role="status"
-              className={`mt-4 rounded-md px-3 py-2 text-sm ${
+              className={`mt-4 rounded-lg px-3 py-2 text-sm ${
                 notice.kind === "ok"
-                  ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                  : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                  ? "border border-blue-200 bg-blue-50 text-blue-700"
+                  : "border border-red-200 bg-red-50 text-red-700"
               }`}
             >
               {notice.text}
@@ -256,16 +256,16 @@ export function AttendanceRecorder() {
         </form>
 
         <div className="flex flex-col gap-6">
-          <div className="rounded-xl border border-black/10 p-5 dark:border-white/10">
-            <h3 className="text-sm font-semibold">Live arrival</h3>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          <div className="rounded-lg border border-slate-200 bg-white shadow-sm p-5">
+            <h3 className="text-base font-semibold text-slate-900">Live arrival</h3>
+            <p className="mt-1 text-xs text-slate-500">
               Uses the server clock (PHT) and the 06:00 time-in.
             </p>
             <button
               type="button"
               onClick={recordLive}
               disabled={!student || busy}
-              className="mt-3 w-full rounded-md bg-foreground py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="mt-3 w-full rounded-lg bg-blue-700 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
             >
               Record arrival now
             </button>
@@ -273,19 +273,19 @@ export function AttendanceRecorder() {
 
           <form
             onSubmit={recordManual}
-            className="rounded-xl border border-black/10 p-5 dark:border-white/10"
+            className="rounded-lg border border-slate-200 bg-white shadow-sm p-5"
           >
-            <h3 className="text-sm font-semibold">Manual encoding</h3>
+            <h3 className="text-base font-semibold text-slate-900">Manual encoding</h3>
             <label className="mt-3 block text-sm">
               Arrival date &amp; time (PHT)
               <input
                 type="datetime-local"
                 value={manualAt}
                 onChange={(e) => setManualAt(e.target.value)}
-                className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
             </label>
-            <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="mt-2 text-xs text-slate-500">
               {manualMinutes > 0
                 ? `Late by ${formatMinutes(manualMinutes)}.`
                 : "On time (06:00 or earlier)."}
@@ -296,13 +296,13 @@ export function AttendanceRecorder() {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="e.g. Late arrival encoded from paper log"
-                className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
             </label>
             <button
               type="submit"
               disabled={!student || busy}
-              className="mt-3 w-full rounded-md border border-black/15 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/[.06]"
+              className="mt-3 w-full rounded-lg border border-slate-300 py-2 text-sm font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
             >
               Save manual entry
             </button>
@@ -312,12 +312,12 @@ export function AttendanceRecorder() {
 
       <form
         onSubmit={submitBatch}
-        className="mt-6 rounded-xl border border-black/10 p-5 dark:border-white/10"
+        className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5"
       >
-        <h3 className="text-sm font-semibold">Batch historical encoding</h3>
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+        <h3 className="text-base font-semibold text-slate-900">Batch historical encoding</h3>
+        <p className="mt-1 text-xs text-slate-500">
           One row per line:{" "}
-          <code className="rounded bg-black/[.06] px-1 py-0.5 font-mono dark:bg-white/[.08]">
+          <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">
             SCHOOL_ID, YYYY-MM-DD HH:MM
           </code>
           . Minutes late are computed automatically.
@@ -327,7 +327,7 @@ export function AttendanceRecorder() {
           onChange={(e) => setBatchText(e.target.value)}
           rows={5}
           placeholder={"2026-0001, 2026-11-24 06:15\n2026-0002, 2026-11-24 06:42"}
-          className="mt-3 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 font-mono text-sm outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+          className="mt-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
         />
         <label className="mt-3 block text-sm">
           Reason
@@ -335,13 +335,13 @@ export function AttendanceRecorder() {
             value={batchReason}
             onChange={(e) => setBatchReason(e.target.value)}
             placeholder="e.g. Historical records from paper log"
-            className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           />
         </label>
         <button
           type="submit"
           disabled={batchBusy || batchText.trim().length === 0}
-          className="mt-3 rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
         >
           {batchBusy ? "Saving…" : "Save batch"}
         </button>
@@ -353,8 +353,8 @@ export function AttendanceRecorder() {
                 key={`${result.schoolId}-${index}`}
                 className={
                   result.ok
-                    ? "text-emerald-700 dark:text-emerald-300"
-                    : "text-red-700 dark:text-red-300"
+                    ? "text-blue-700"
+                    : "text-red-700"
                 }
               >
                 <span className="font-mono">{result.schoolId}</span> —{" "}

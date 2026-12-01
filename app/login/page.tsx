@@ -5,6 +5,9 @@ import { Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
+const INPUT_CLASS =
+  "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+
 function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -29,7 +32,7 @@ function LoginForm() {
       setError(
         error.message === "Invalid login credentials"
           ? "Invalid email or password."
-          : error.message
+          : error.message,
       );
       return;
     }
@@ -41,23 +44,26 @@ function LoginForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="w-full max-w-sm rounded-xl border border-black/10 p-8 shadow-sm dark:border-white/10"
+      className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-8 shadow-md"
     >
-      <h1 className="text-xl font-semibold">Tardiness Monitoring</h1>
-      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-500">
-        Sign in to continue.
-      </p>
+      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-700 text-xs font-bold tracking-wide text-white">
+        TM
+      </span>
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">
+        Tardiness Monitoring
+      </h1>
+      <p className="mt-1 text-sm text-slate-500">Sign in to continue</p>
 
       {error && (
         <p
           role="alert"
-          className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"
+          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
         >
           {error}
         </p>
       )}
 
-      <label className="mt-6 block text-sm font-medium">
+      <label className="mt-6 block text-sm font-medium text-slate-700">
         Email
         <input
           type="email"
@@ -65,11 +71,11 @@ function LoginForm() {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+          className={INPUT_CLASS}
         />
       </label>
 
-      <label className="mt-4 block text-sm font-medium">
+      <label className="mt-4 block text-sm font-medium text-slate-700">
         Password
         <input
           type="password"
@@ -77,14 +83,14 @@ function LoginForm() {
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+          className={INPUT_CLASS}
         />
       </label>
 
       <button
         type="submit"
         disabled={busy}
-        className="mt-6 w-full rounded-md bg-foreground py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="mt-6 w-full rounded-lg bg-blue-700 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
       >
         {busy ? "Signing in…" : "Sign in"}
       </button>
@@ -94,8 +100,8 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="flex flex-1 items-center justify-center px-6 py-16">
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading…</p>}>
+    <div className="flex flex-1 items-center justify-center bg-background px-6 py-16">
+      <Suspense fallback={<p className="text-sm text-slate-500">Loading…</p>}>
         <LoginForm />
       </Suspense>
     </div>

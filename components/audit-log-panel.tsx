@@ -132,7 +132,7 @@ export function AuditLogPanel() {
 
   if (error) {
     return (
-      <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
+      <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
         {error}
       </p>
     );
@@ -150,7 +150,7 @@ export function AuditLogPanel() {
               setEntityType(e.target.value);
               setPage(0);
             }}
-            className="mt-1 block rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             {ENTITY_OPTIONS.map((value) => (
               <option key={value || "all"} value={value}>
@@ -168,7 +168,7 @@ export function AuditLogPanel() {
               setAction(e.target.value);
               setPage(0);
             }}
-            className="mt-1 block rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+            className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           >
             {ACTION_OPTIONS.map((value) => (
               <option key={value || "all"} value={value}>
@@ -184,74 +184,74 @@ export function AuditLogPanel() {
             setPage(0);
             setReloadKey((key) => key + 1);
           }}
-          className="rounded-md border border-black/15 px-4 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-50"
         >
           Reload
         </button>
       </div>
 
-      <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">{summary}</p>
+      <p className="mt-3 text-xs text-slate-500">{summary}</p>
 
-      <div className="mt-3 overflow-x-auto rounded-xl border border-black/10 dark:border-white/10">
+      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-sm">
-          <thead className="bg-black/[.04] text-left dark:bg-white/[.05]">
+          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-2.5 font-medium">When (PHT)</th>
-              <th className="px-4 py-2.5 font-medium">By</th>
-              <th className="px-4 py-2.5 font-medium">Table</th>
-              <th className="px-4 py-2.5 font-medium">Action</th>
-              <th className="px-4 py-2.5 font-medium">Changes</th>
-              <th className="px-4 py-2.5 font-medium">Reason</th>
+              <th className="px-4 py-3 font-medium">When (PHT)</th>
+              <th className="px-4 py-3 font-medium">By</th>
+              <th className="px-4 py-3 font-medium">Table</th>
+              <th className="px-4 py-3 font-medium">Action</th>
+              <th className="px-4 py-3 font-medium">Changes</th>
+              <th className="px-4 py-3 font-medium">Reason</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr
                 key={row.id}
-                className="border-t border-black/10 align-top dark:border-white/10"
+                className="border-t border-slate-200 align-top"
               >
-                <td className="px-4 py-2.5 tabular-nums whitespace-nowrap">
+                <td className="px-4 py-3 tabular-nums whitespace-nowrap">
                   {formatPhtTime(row.performed_at)}
                 </td>
-                <td className="px-4 py-2.5 whitespace-nowrap">
+                <td className="px-4 py-3 whitespace-nowrap">
                   {row.profiles?.full_name ?? (
-                    <span className="text-zinc-500">system</span>
+                    <span className="text-slate-500">system</span>
                   )}
                 </td>
-                <td className="px-4 py-2.5 font-mono text-xs">
+                <td className="px-4 py-3 font-mono text-xs">
                   {row.entity_type}
                 </td>
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-3">
                   <span
                     className={
                       row.action === "DELETE"
-                        ? "rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300"
+                        ? "rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700"
                         : row.action === "INSERT"
-                          ? "rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                          : "rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                          ? "rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700"
+                          : "rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700"
                     }
                   >
                     {row.action.toLowerCase()}
                   </span>
                 </td>
-                <td className="px-4 py-2.5 text-xs text-zinc-600 dark:text-zinc-300">
+                <td className="px-4 py-3 text-xs text-slate-600">
                   {describeChange(row)}
                 </td>
-                <td className="px-4 py-2.5 text-xs text-zinc-600 dark:text-zinc-300">
+                <td className="px-4 py-3 text-xs text-slate-600">
                   {row.reason ?? "—"}
                 </td>
               </tr>
             ))}
             {!loading && rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-zinc-500">
+                <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
                   No audit entries match the filters.
                 </td>
               </tr>
             )}
             {loading && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-zinc-500">
+                <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
                   Loading…
                 </td>
               </tr>
@@ -268,11 +268,11 @@ export function AuditLogPanel() {
             setPage((current) => Math.max(0, current - 1));
           }}
           disabled={page === 0 || loading}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/[.06]"
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
         >
           Previous
         </button>
-        <span className="text-xs text-zinc-500 dark:text-zinc-400">
+        <span className="text-xs text-slate-500">
           Page {page + 1} of {pageCount}
         </span>
         <button
@@ -282,7 +282,7 @@ export function AuditLogPanel() {
             setPage((current) => Math.min(pageCount - 1, current + 1));
           }}
           disabled={page >= pageCount - 1 || loading}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/[.06]"
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
         >
           Next
         </button>

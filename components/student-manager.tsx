@@ -35,7 +35,7 @@ const EMPTY_STUDENT: StudentDraft = {
 };
 
 const INPUT_CLASS =
-  "mt-1 w-full rounded-md border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50";
+  "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100  ";
 
 const SELECT_FIELDS =
   "id, school_id, first_name, middle_name, last_name, is_active";
@@ -357,16 +357,16 @@ export function StudentManager() {
   }
 
   if (loading) {
-    return <p className="text-sm text-zinc-500">Loading students…</p>;
+    return <p className="text-sm text-slate-500">Loading students…</p>;
   }
 
   return (
     <div>
       <form
         onSubmit={addSection}
-        className="rounded-xl border border-black/10 p-5 dark:border-white/10"
+        className="rounded-lg border border-slate-200 bg-white shadow-sm p-5"
       >
-        <h3 className="text-sm font-semibold">Add a section</h3>
+        <h3 className="text-base font-semibold text-slate-900">Add a section</h3>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="text-sm">
             Grade level
@@ -421,7 +421,7 @@ export function StudentManager() {
             sectionForm.section_name.trim().length === 0 ||
             sectionForm.school_year.trim().length === 0
           }
-          className="mt-3 rounded-md border border-black/15 px-4 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/[.06]"
+          className="mt-3 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
         >
           {busy ? "Saving…" : "Add section"}
         </button>
@@ -429,9 +429,9 @@ export function StudentManager() {
 
       <form
         onSubmit={addStudent}
-        className="mt-6 rounded-xl border border-black/10 p-5 dark:border-white/10"
+        className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5"
       >
-        <h3 className="text-sm font-semibold">Register a student</h3>
+        <h3 className="text-base font-semibold text-slate-900">Register a student</h3>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <label className="text-sm">
             School ID
@@ -493,7 +493,7 @@ export function StudentManager() {
             form.first_name.trim().length === 0 ||
             form.last_name.trim().length === 0
           }
-          className="mt-3 rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
         >
           {busy ? "Saving…" : "Register student"}
         </button>
@@ -502,10 +502,10 @@ export function StudentManager() {
       {notice && (
         <p
           role="status"
-          className={`mt-4 rounded-md px-3 py-2 text-sm ${
+          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
             notice.kind === "ok"
-              ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-              : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
+              ? "border border-blue-200 bg-blue-50 text-blue-700"
+              : "border border-red-200 bg-red-50 text-red-700"
           }`}
         >
           {notice.text}
@@ -513,25 +513,25 @@ export function StudentManager() {
       )}
 
       <div className="mt-6 flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Registered students ({students.length})</h3>
+        <h3 className="text-base font-semibold text-slate-900">Registered students ({students.length})</h3>
         <button
           type="button"
           onClick={() => void reload()}
-          className="rounded-md border border-black/15 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-slate-50"
         >
           Refresh
         </button>
       </div>
 
-      <div className="mt-3 overflow-x-auto rounded-xl border border-black/10 dark:border-white/10">
+      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-sm">
-          <thead className="bg-black/[.04] text-left dark:bg-white/[.05]">
+          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-2.5 font-medium">School ID</th>
-              <th className="px-4 py-2.5 font-medium">Name</th>
-              <th className="px-4 py-2.5 font-medium">Grade / Section</th>
-              <th className="px-4 py-2.5 font-medium">Status</th>
-              <th className="px-4 py-2.5 font-medium">Actions</th>
+              <th className="px-4 py-3 font-medium">School ID</th>
+              <th className="px-4 py-3 font-medium">Name</th>
+              <th className="px-4 py-3 font-medium">Grade / Section</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -545,39 +545,39 @@ export function StudentManager() {
               return (
                 <tr
                   key={student.id}
-                  className="border-t border-black/10 align-top dark:border-white/10"
+                  className="border-t border-slate-200 align-top"
                 >
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-3">
                     {editing ? (
                       <input
                         value={draft.school_id}
                         onChange={(e) => updateDraft("school_id", e.target.value)}
-                        className="w-full rounded-md border border-black/15 bg-transparent px-2 py-1 font-mono uppercase outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono uppercase outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                       />
                     ) : (
                       <span className="font-mono">{student.school_id}</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-3">
                     {editing ? (
                       <div className="flex flex-col gap-1">
                         <input
                           value={draft.first_name}
                           onChange={(e) => updateDraft("first_name", e.target.value)}
                           placeholder="First name"
-                          className="w-full rounded-md border border-black/15 bg-transparent px-2 py-1 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                         />
                         <input
                           value={draft.middle_name}
                           onChange={(e) => updateDraft("middle_name", e.target.value)}
                           placeholder="Middle name"
-                          className="w-full rounded-md border border-black/15 bg-transparent px-2 py-1 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                         />
                         <input
                           value={draft.last_name}
                           onChange={(e) => updateDraft("last_name", e.target.value)}
                           placeholder="Last name"
-                          className="w-full rounded-md border border-black/15 bg-transparent px-2 py-1 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                         />
                       </div>
                     ) : (
@@ -586,12 +586,12 @@ export function StudentManager() {
                         .join(" ")
                     )}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-3">
                     {editing ? (
                       <select
                         value={draft.section_id}
                         onChange={(e) => updateDraft("section_id", e.target.value)}
-                        className="w-full rounded-md border border-black/15 bg-transparent px-2 py-1 outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                       >
                         <option value="">No section</option>
                         {activeSections.map((section) => (
@@ -604,32 +604,32 @@ export function StudentManager() {
                       sectionLabel(currentSection)
                     )}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-3">
                     <span
                       className={
                         student.is_active
-                          ? "rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                          : "rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:bg-white/10 dark:text-zinc-400"
+                          ? "rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700"
+                          : "rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600"
                       }
                     >
                       {student.is_active ? "Active" : "Inactive"}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-4 py-3">
                     {editing ? (
                       <div className="flex gap-1">
                         <button
                           type="button"
                           onClick={() => void saveEdit(student.id)}
                           disabled={busy}
-                          className="rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background disabled:opacity-50"
+                          className="rounded-lg bg-blue-700 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
                         >
                           Save
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium dark:border-white/20"
+                          className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium"
                         >
                           Cancel
                         </button>
@@ -639,7 +639,7 @@ export function StudentManager() {
                         <button
                           type="button"
                           onClick={() => startEdit(student)}
-                          className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] dark:border-white/20 dark:hover:bg-white/[.06]"
+                          className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50"
                         >
                           Edit
                         </button>
@@ -647,7 +647,7 @@ export function StudentManager() {
                           type="button"
                           onClick={() => void toggleActive(student)}
                           disabled={busy}
-                          className="rounded-md border border-black/15 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-black/[.04] disabled:opacity-50 dark:border-white/20 dark:hover:bg-white/[.06]"
+                          className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
                         >
                           {student.is_active ? "Deactivate" : "Reactivate"}
                         </button>
@@ -659,7 +659,7 @@ export function StudentManager() {
             })}
             {students.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-zinc-500">
+                <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
                   No students registered yet.
                 </td>
               </tr>
