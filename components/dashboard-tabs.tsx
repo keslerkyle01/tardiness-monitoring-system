@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useSyncExternalStore, useState, type ReactNode } from "react";
 import { AttendanceManager } from "@/components/attendance-manager";
 import { AttendanceRecorder } from "@/components/attendance-recorder";
 import { AlertsPanel } from "@/components/alerts-panel";
@@ -22,6 +22,38 @@ type TabKey =
 type DashboardTabsProps = {
   role: string;
 };
+
+const TAB_KEYS: TabKey[] = [
+  "entry",
+  "records",
+  "students",
+  "analytics",
+  "alerts",
+  "reports",
+  "audit",
+];
+
+function isTabKey(value: string): value is TabKey {
+  return (TAB_KEYS as string[]).includes(value);
+}
+
+function readTabFromHash(): TabKey | null {
+  const hash = window.location.hash.replace(/^#/, "");
+  return isTabKey(hash) ? hash : null;
+}
+
+function subscribeToHash(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  return () => window.removeEventListener("hashchange", callback);
+}
+
+function getHashSnapshot(): TabKey {
+  return readTabFromHash() ?? "entry";
+}
+
+function getServerHashSnapshot(): TabKey {
+  return "entry";
+}
 
 const HEADINGS: Record<TabKey, { title: string; description: string }> = {
   entry: {
@@ -198,8 +230,21 @@ function CollapseIcon({ collapsed }: { collapsed: boolean }) {
 
 export function DashboardTabs({ role }: DashboardTabsProps) {
   const isAdmin = role === "admin";
-  const [active, setActive] = useState<TabKey>("entry");
+  const hashTab = useSyncExternalStore(
+    subscribeToHash,
+    getHashSnapshot,
+    getServerHashSnapshot,
+  );
+  const active: TabKey =
+    isAdmin || (hashTab !== "records" && hashTab !== "audit")
+      ? hashTab
+      : "entry";
   const [collapsed, setCollapsed] = useState(false);
+
+  const selectTab = useCallback((key: TabKey) => {
+    window.history.replaceState(null, "", `#${key}`);
+    window.dispatchEvent(new Event("hashchange"));
+  }, []);
 
   const mainTabs: { key: TabKey; label: string }[] = [
     { key: "entry", label: "Daily entry" },
@@ -231,7 +276,7 @@ export function DashboardTabs({ role }: DashboardTabsProps) {
         role="tab"
         aria-selected={selected}
         title={tab.label}
-        onClick={() => setActive(tab.key)}
+        onClick={() => selectTab(tab.key)}
         className={`flex w-full items-center overflow-hidden rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
           selected
             ? "bg-blue-700 text-white shadow-sm"
