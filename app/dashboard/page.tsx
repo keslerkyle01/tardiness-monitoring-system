@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { DashboardTabs } from "@/components/dashboard-tabs";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { requireResearcher } from "@/lib/auth";
@@ -14,6 +15,7 @@ export default function DashboardPage() {
 }
 
 async function DashboardWorkspace() {
+  await connection();
   const { fullName, role } = await requireResearcher();
 
   return (
