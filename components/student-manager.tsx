@@ -525,7 +525,7 @@ export function StudentManager() {
         <h3 className="text-base font-semibold text-slate-900">Add a section</h3>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="text-sm">
-            Grade level
+            Grade Level
             <input
               value={sectionForm.grade_level}
               onChange={(e) =>
@@ -555,7 +555,7 @@ export function StudentManager() {
             />
           </label>
           <label className="text-sm">
-            School year
+            School Year
             <input
               value={sectionForm.school_year}
               onChange={(e) =>
@@ -587,10 +587,10 @@ export function StudentManager() {
         onSubmit={addStudent}
         className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5"
       >
-        <h3 className="text-base font-semibold text-slate-900">Register a student</h3>
+        <h3 className="text-base font-semibold text-slate-900">Register a Student</h3>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <label className="text-sm">
-            First name
+            First Name
             <input
               value={form.first_name}
               onChange={(e) => updateForm("first_name", e.target.value)}
@@ -599,7 +599,7 @@ export function StudentManager() {
             />
           </label>
           <label className="text-sm">
-            Middle initial
+            Middle Initial
             <input
               value={form.middle_name}
               onChange={(e) =>
@@ -611,7 +611,7 @@ export function StudentManager() {
             />
           </label>
           <label className="text-sm">
-            Last name
+            Last Name
             <input
               value={form.last_name}
               onChange={(e) => updateForm("last_name", e.target.value)}
@@ -671,13 +671,13 @@ export function StudentManager() {
       )}
 
       <div className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5">
-        <h3 className="text-base font-semibold text-slate-900">Find students</h3>
+        <h3 className="text-base font-semibold text-slate-900">Find Students</h3>
         <p className="mt-1 text-xs text-slate-500">
           Choose a grade or section to load only its students.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="text-sm">
-            Grade level
+            Grade Level
             <select
               value={gradeFilter}
               onChange={(e) => changeGrade(e.target.value)}

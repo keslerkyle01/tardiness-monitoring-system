@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Suspense } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -46,9 +47,14 @@ function LoginForm() {
       onSubmit={handleSubmit}
       className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-8 shadow-md"
     >
-      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-700 text-xs font-bold tracking-wide text-white">
-        TM
-      </span>
+      <Image
+        src="/lcnhs logo.jpg"
+        alt="LCNHS logo"
+        width={40}
+        height={40}
+        priority
+        className="h-10 w-10 rounded-lg object-cover"
+      />
       <h1 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">
         Tardiness Monitoring
       </h1>
