@@ -194,7 +194,7 @@ async function main() {
   const createdAttendanceIds = [];
   const createdStudentIds = [];
 
-  async function createQaStudent(label) {
+  async function createQaStudent(label, startDate = addDays(todayPht(), -60)) {
     const { data: student, error } = await researcher
       .from("students")
       .insert({
@@ -212,7 +212,7 @@ async function main() {
       .insert({
         student_id: student.id,
         section_id: sectionId,
-        start_date: addDays(todayPht(), -60),
+        start_date: startDate,
         is_active: true,
       });
     if (enrollError) {
@@ -224,8 +224,9 @@ async function main() {
   const bound = await createQaStudent("BOUND");
   const alertStudent = await createQaStudent("ALERT");
   const past = await createQaStudent("PAST");
+  const history = await createQaStudent("HISTORY", todayPht());
   console.log(
-    `QA students: ${bound.last_name}, ${alertStudent.last_name}, ${past.last_name}`,
+    `QA students: ${bound.last_name}, ${alertStudent.last_name}, ${past.last_name}, ${history.last_name}`,
   );
 
   async function record(client, studentId, recordedAt) {
@@ -334,6 +335,18 @@ async function main() {
   } else {
     logSkip("Special Saturday allowed", "no designated Saturday found");
   }
+
+  const historicalDay = recentSchoolDays(40).at(-1);
+  res = await record(
+    researcher,
+    history.id,
+    `${historicalDay}T06:30:00+08:00`,
+  );
+  logResult(
+    "Past date before enrollment start recorded",
+    Boolean(res.data?.id),
+    res.error?.message,
+  );
 
   // -------------------------------------------------------------------------
   // Excuse handling
