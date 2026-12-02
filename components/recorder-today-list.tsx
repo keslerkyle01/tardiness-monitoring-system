@@ -4,14 +4,24 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import type { AttendanceRow } from "@/lib/types";
-import { formatMinutes, formatPhtTime, phtInputValue, todayPht } from "@/lib/types";
+import {
+  formatMinutes,
+  formatPhtTime,
+  formatStudentName,
+  phtInputValue,
+  todayPht,
+} from "@/lib/types";
 
 type Row = AttendanceRow & {
-  students: { first_name: string; last_name: string } | null;
+  students: {
+    first_name: string;
+    middle_name: string | null;
+    last_name: string;
+  } | null;
 };
 
 const SELECT_FIELDS =
-  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, minutes_late, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, students(first_name, last_name)";
+  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, minutes_late, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, students(first_name, middle_name, last_name)";
 
 async function fetchToday(): Promise<{ rows: Row[]; error: string | null }> {
   const supabase = createClient();
@@ -78,7 +88,7 @@ export function RecorderTodayList() {
     }
     setNotice({
       kind: "ok",
-      text: `Voided ${row.students ? `${row.students.first_name} ${row.students.last_name}` : "arrival"} — record kept for history.`,
+      text: `Voided ${row.students ? formatStudentName(row.students) : "arrival"} — record kept for history.`,
     });
     await reload();
   }
@@ -109,7 +119,7 @@ export function RecorderTodayList() {
     }
     setNotice({
       kind: "ok",
-      text: `Corrected ${row.students ? `${row.students.first_name} ${row.students.last_name}` : "arrival"} — status is now ${data?.status ?? "updated"}.`,
+      text: `Corrected ${row.students ? formatStudentName(row.students) : "arrival"} — status is now ${data?.status ?? "updated"}.`,
     });
     await reload();
   }
@@ -158,9 +168,7 @@ export function RecorderTodayList() {
                 className="border-t border-slate-200 align-top"
               >
                 <td className="px-4 py-3">
-                  {row.students
-                    ? `${row.students.first_name} ${row.students.last_name}`
-                    : "—"}
+                  {row.students ? formatStudentName(row.students) : "—"}
                 </td>
                 <td className="px-4 py-3 tabular-nums">
                   {formatPhtTime(row.recorded_at)}

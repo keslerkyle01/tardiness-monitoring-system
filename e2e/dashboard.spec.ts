@@ -148,7 +148,7 @@ test("researcher flow: login, add student, record, analytics, review, export", a
 
   const { data: rules } = await supabase
     .from("alert_rules")
-    .select("rule_type, late_threshold, is_active");
+    .select("rule_name, rule_type, late_threshold, is_active");
   const thresholdRule = (rules ?? []).find(
     (rule) => rule.rule_type === "threshold" && rule.is_active,
   );
@@ -196,7 +196,10 @@ test("researcher flow: login, add student, record, analytics, review, export", a
   await expect(page.getByText("Persisted alerts")).toBeVisible();
 
   if (thresholdRule) {
-    const alertRow = page.getByRole("row").filter({ hasText: lastName });
+    const alertRow = page
+      .getByRole("row")
+      .filter({ hasText: lastName })
+      .filter({ hasText: thresholdRule.rule_name });
     await expect(alertRow).toBeVisible();
     await alertRow.getByRole("button", { name: "Acknowledge" }).click();
     await expect(

@@ -642,7 +642,7 @@ async function main() {
 
   res = await researcher
     .from("students")
-    .update({ middle_name: `QA${RUN_SUFFIX}` })
+    .update({ middle_name: "Q" })
     .eq("id", alertStudent.id)
     .select("id")
     .single();

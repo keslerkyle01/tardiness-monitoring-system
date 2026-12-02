@@ -185,6 +185,31 @@ export type AuditLogRow = {
   profiles: { full_name: string | null } | null;
 };
 
+export function middleInitialOf(value: string | null | undefined): string {
+  const trimmed = value?.trim();
+  if (!trimmed) return "";
+  return trimmed.charAt(0).toUpperCase();
+}
+
+export function formatMiddleInitial(value: string | null | undefined): string {
+  const initial = middleInitialOf(value);
+  return initial ? `${initial}.` : "";
+}
+
+export function formatStudentName(student: {
+  first_name: string;
+  middle_name?: string | null;
+  last_name: string;
+}): string {
+  return [
+    student.first_name,
+    formatMiddleInitial(student.middle_name),
+    student.last_name,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function formatPhtTime(iso: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("en-PH", {

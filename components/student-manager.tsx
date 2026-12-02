@@ -8,7 +8,7 @@ import type {
   SectionRecord,
   StudentRecord,
 } from "@/lib/types";
-import { todayPht } from "@/lib/types";
+import { formatStudentName, middleInitialOf, todayPht } from "@/lib/types";
 
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
@@ -144,12 +144,6 @@ function latestEnrollmentOf(
       .filter((enrollment) => enrollment.student_id === studentId)
       .sort((a, b) => b.start_date.localeCompare(a.start_date))[0] ?? null
   );
-}
-
-function studentName(student: StudentRecord): string {
-  return [student.first_name, student.middle_name, student.last_name]
-    .filter(Boolean)
-    .join(" ");
 }
 
 function sectionLabel(section: SectionRecord | undefined): string {
@@ -358,7 +352,7 @@ export function StudentManager() {
       .from("students")
       .insert({
         first_name: form.first_name.trim(),
-        middle_name: form.middle_name.trim() || null,
+        middle_name: middleInitialOf(form.middle_name) || null,
         last_name: form.last_name.trim(),
       })
       .select("id")
@@ -370,7 +364,11 @@ export function StudentManager() {
       return;
     }
 
-    const name = `${form.first_name.trim()} ${form.last_name.trim()}`;
+    const name = formatStudentName({
+      first_name: form.first_name.trim(),
+      middle_name: middleInitialOf(form.middle_name),
+      last_name: form.last_name.trim(),
+    });
 
     const { error: enrollmentError } = await supabase
       .from("student_enrollments")
@@ -415,7 +413,7 @@ export function StudentManager() {
     setEditingId(student.id);
     setDraft({
       first_name: student.first_name,
-      middle_name: student.middle_name ?? "",
+      middle_name: middleInitialOf(student.middle_name),
       last_name: student.last_name,
       section_id: current?.section_id ?? "",
     });
@@ -431,7 +429,7 @@ export function StudentManager() {
       .from("students")
       .update({
         first_name: draft.first_name.trim(),
-        middle_name: draft.middle_name.trim() || null,
+        middle_name: middleInitialOf(draft.middle_name) || null,
         last_name: draft.last_name.trim(),
       })
       .eq("id", id);
@@ -506,10 +504,10 @@ export function StudentManager() {
     setNotice({
       kind: "ok",
       text: student.is_active
-        ? `${studentName(student)} deactivated.`
+        ? `${formatStudentName(student)} deactivated.`
         : latest
-          ? `${studentName(student)} reactivated.`
-          : `${studentName(student)} reactivated. Assign a section via Edit.`,
+          ? `${formatStudentName(student)} reactivated.`
+          : `${formatStudentName(student)} reactivated. Assign a section via Edit.`,
     });
     await reload();
   }
@@ -601,10 +599,14 @@ export function StudentManager() {
             />
           </label>
           <label className="text-sm">
-            Middle name
+            Middle initial
             <input
               value={form.middle_name}
-              onChange={(e) => updateForm("middle_name", e.target.value)}
+              onChange={(e) =>
+                updateForm("middle_name", middleInitialOf(e.target.value))
+              }
+              placeholder="e.g. D"
+              maxLength={1}
               className={INPUT_CLASS}
             />
           </label>
@@ -773,9 +775,13 @@ export function StudentManager() {
                             <input
                               value={draft.middle_name}
                               onChange={(e) =>
-                                updateDraft("middle_name", e.target.value)
+                                updateDraft(
+                                  "middle_name",
+                                  middleInitialOf(e.target.value),
+                                )
                               }
-                              placeholder="Middle name"
+                              placeholder="Middle initial"
+                              maxLength={1}
                               className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                             />
                             <input
@@ -788,7 +794,7 @@ export function StudentManager() {
                             />
                           </div>
                         ) : (
-                          studentName(student)
+                          formatStudentName(student)
                         )}
                       </td>
                       <td className="px-4 py-3">

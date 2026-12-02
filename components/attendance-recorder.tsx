@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { AttendanceRow, StudentSearchResult } from "@/lib/types";
 import {
   computeMinutesLate,
+  formatMiddleInitial,
   formatMinutes,
   formatPhtTime,
   nowLocalInputValue,
@@ -25,7 +26,8 @@ type BatchResult = {
 };
 
 function studentLabel(student: StudentSearchResult): string {
-  return `${student.last_name}, ${student.first_name}`;
+  const initial = formatMiddleInitial(student.middle_name);
+  return `${student.last_name}, ${student.first_name}${initial ? ` ${initial}` : ""}`;
 }
 
 function studentSection(student: StudentSearchResult): string {
