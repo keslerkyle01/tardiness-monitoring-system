@@ -12,7 +12,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // One suite = one dedicated E2E student + section; everything is cleaned up
 // in afterAll so the live project is left as it was found.
 const suffix = Date.now().toString(36).toUpperCase();
-const schoolId = `E2E-${suffix}`;
 const sectionName = `E2E${suffix.slice(-4)}`;
 const firstName = "E2E";
 const lastName = `Student${suffix.slice(-4)}`;
@@ -42,7 +41,6 @@ test.afterAll(async () => {
     for (const row of rows ?? []) {
       await supabase.rpc("void_arrival", {
         p_attendance_id: row.id,
-        p_reason: "E2E cleanup void",
       });
     }
 
@@ -96,7 +94,7 @@ test("researcher flow: login, add student, record, analytics, review, export", a
 
   // --- add a section + register the student -----------------------------
   await page.getByRole("tab", { name: "Students" }).click();
-  await expect(page.getByText("Loading students…")).toBeHidden();
+  await expect(page.getByText("Loading sections…")).toBeHidden();
 
   const sectionForm = page.locator("form").filter({ hasText: "Add a section" });
   await sectionForm.getByLabel("Grade level").fill("E2E Grade");
@@ -117,7 +115,6 @@ test("researcher flow: login, add student, record, analytics, review, export", a
   const studentForm = page
     .locator("form")
     .filter({ hasText: "Register a student" });
-  await studentForm.getByLabel("School ID").fill(schoolId);
   await studentForm.getByLabel("First name").fill(firstName);
   await studentForm.getByLabel("Last name").fill(lastName);
   await studentForm.getByLabel("Section").selectOption(sectionId);
@@ -129,7 +126,8 @@ test("researcher flow: login, add student, record, analytics, review, export", a
   const { data: student, error: studentError } = await supabase
     .from("students")
     .select("id")
-    .eq("school_id", schoolId)
+    .eq("first_name", firstName)
+    .eq("last_name", lastName)
     .single();
   expect(studentError).toBeNull();
   studentId = student!.id;
@@ -160,9 +158,8 @@ test("researcher flow: login, add student, record, analytics, review, export", a
     const days = await recentSchoolDays(supabase, threshold);
     for (const day of days) {
       await supabase.rpc("record_manual_arrival", {
-        p_school_id: schoolId,
+        p_student_id: studentId,
         p_recorded_at: `${day}T06:20:00+08:00`,
-        p_reason: "E2E alert backfill",
       });
     }
     await supabase.rpc("refresh_alerts");
@@ -171,9 +168,12 @@ test("researcher flow: login, add student, record, analytics, review, export", a
   // --- record an arrival (Daily entry) ----------------------------------
   await page.getByRole("tab", { name: "Daily entry" }).click();
   const lookupForm = page.locator("form").filter({ hasText: "Find student" });
-  await lookupForm.getByLabel("School ID").fill(schoolId);
-  await lookupForm.getByRole("button", { name: "Look up" }).click();
-  await expect(lookupForm.getByText(schoolId)).toBeVisible();
+  await lookupForm.getByLabel("Student name").fill(`${lastName}, ${firstName}`);
+  await lookupForm.getByRole("button", { name: "Search" }).click();
+  await lookupForm
+    .getByRole("button", { name: new RegExp(`${lastName}, ${firstName}`) })
+    .click();
+  await expect(lookupForm.getByText(`${lastName}, ${firstName}`).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Record arrival now" }).click();
   const recordStatus = lookupForm.getByRole("status");
@@ -196,7 +196,7 @@ test("researcher flow: login, add student, record, analytics, review, export", a
   await expect(page.getByText("Persisted alerts")).toBeVisible();
 
   if (thresholdRule) {
-    const alertRow = page.getByRole("row").filter({ hasText: schoolId });
+    const alertRow = page.getByRole("row").filter({ hasText: lastName });
     await expect(alertRow).toBeVisible();
     await alertRow.getByRole("button", { name: "Acknowledge" }).click();
     await expect(

@@ -7,11 +7,11 @@ import type { AttendanceRow } from "@/lib/types";
 import { formatMinutes, formatPhtTime, phtInputValue, todayPht } from "@/lib/types";
 
 type Row = AttendanceRow & {
-  students: { school_id: string; first_name: string; last_name: string } | null;
+  students: { first_name: string; last_name: string } | null;
 };
 
 const SELECT_FIELDS =
-  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, minutes_late, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, void_reason, students(school_id, first_name, last_name)";
+  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, minutes_late, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, students(first_name, last_name)";
 
 async function fetchToday(): Promise<{ rows: Row[]; error: string | null }> {
   const supabase = createClient();
@@ -32,7 +32,6 @@ export function RecorderTodayList() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [correctId, setCorrectId] = useState<string | null>(null);
   const [correctValue, setCorrectValue] = useState("");
-  const [correctReason, setCorrectReason] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -70,7 +69,6 @@ export function RecorderTodayList() {
     const supabase = createClient();
     const { error } = await supabase.rpc("void_arrival", {
       p_attendance_id: row.id,
-      p_reason: "Voided by recorder (same-day)",
     });
     setBusy(false);
     setConfirmId(null);
@@ -80,7 +78,7 @@ export function RecorderTodayList() {
     }
     setNotice({
       kind: "ok",
-      text: `Voided ${row.students?.school_id ?? "arrival"} — record kept for history.`,
+      text: `Voided ${row.students ? `${row.students.first_name} ${row.students.last_name}` : "arrival"} — record kept for history.`,
     });
     await reload();
   }
@@ -88,7 +86,6 @@ export function RecorderTodayList() {
   function openCorrect(row: Row) {
     setCorrectId(row.id);
     setCorrectValue(phtInputValue(row.recorded_at));
-    setCorrectReason("");
     setConfirmId(null);
     setNotice(null);
   }
@@ -102,7 +99,6 @@ export function RecorderTodayList() {
     const { data, error } = await supabase.rpc("correct_arrival", {
       p_attendance_id: row.id,
       p_new_recorded_at: `${correctValue}:00+08:00`,
-      p_reason: correctReason.trim() || "Same-day arrival correction",
     });
 
     setBusy(false);
@@ -113,7 +109,7 @@ export function RecorderTodayList() {
     }
     setNotice({
       kind: "ok",
-      text: `Corrected ${row.students?.school_id ?? "arrival"} — status is now ${data?.status ?? "updated"}.`,
+      text: `Corrected ${row.students ? `${row.students.first_name} ${row.students.last_name}` : "arrival"} — status is now ${data?.status ?? "updated"}.`,
     });
     await reload();
   }
@@ -148,7 +144,6 @@ export function RecorderTodayList() {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-3 font-medium">School ID</th>
               <th className="px-4 py-3 font-medium">Student</th>
               <th className="px-4 py-3 font-medium">Arrival (PHT)</th>
               <th className="px-4 py-3 font-medium">Status</th>
@@ -162,9 +157,6 @@ export function RecorderTodayList() {
                 key={row.id}
                 className="border-t border-slate-200 align-top"
               >
-                <td className="px-4 py-3 font-mono">
-                  {row.students?.school_id ?? "—"}
-                </td>
                 <td className="px-4 py-3">
                   {row.students
                     ? `${row.students.first_name} ${row.students.last_name}`
@@ -183,22 +175,13 @@ export function RecorderTodayList() {
                 </td>
                 <td className="px-4 py-3">
                   {row.voided_at ? (
-                    <span className="text-xs text-slate-500">
-                      Voided: {row.void_reason ?? ""}
-                    </span>
+                    <span className="text-xs text-slate-500">Voided</span>
                   ) : correctId === row.id ? (
                     <div className="flex flex-col gap-1">
                       <input
                         type="datetime-local"
                         value={correctValue}
                         onChange={(e) => setCorrectValue(e.target.value)}
-                        disabled={busy}
-                        className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                      />
-                      <input
-                        value={correctReason}
-                        onChange={(e) => setCorrectReason(e.target.value)}
-                        placeholder="Reason (required by policy)"
                         disabled={busy}
                         className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                       />
@@ -266,7 +249,7 @@ export function RecorderTodayList() {
             ))}
             {!loading && rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
+                <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
                   No arrivals recorded today yet.
                 </td>
               </tr>

@@ -7,14 +7,14 @@ import type { AttendanceRow } from "@/lib/types";
 import { formatPhtTime, phtInputValue, todayPht } from "@/lib/types";
 
 type Row = AttendanceRow & {
-  students: { school_id: string; first_name: string; last_name: string } | null;
+  students: { first_name: string; last_name: string } | null;
 };
 
 type Notice = { kind: "ok" | "error"; text: string } | null;
 type Panel = { id: string; mode: "correct" | "void" } | null;
 
 const SELECT_FIELDS =
-  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, minutes_late, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, void_reason, students(school_id, first_name, last_name)";
+  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, minutes_late, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, students(first_name, last_name)";
 
 async function fetchAttendance(day: string): Promise<{ rows: Row[]; error: string | null }> {
   const supabase = createClient();
@@ -35,7 +35,6 @@ export function AttendanceManager() {
   const [notice, setNotice] = useState<Notice>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [value, setValue] = useState("");
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -70,7 +69,6 @@ export function AttendanceManager() {
   function openPanel(row: Row, mode: "correct" | "void") {
     setPanel({ id: row.id, mode });
     setValue(mode === "correct" ? phtInputValue(row.recorded_at) : "");
-    setReason("");
     setNotice(null);
   }
 
@@ -86,11 +84,9 @@ export function AttendanceManager() {
         ? await supabase.rpc("correct_arrival", {
             p_attendance_id: panel.id,
             p_new_recorded_at: `${value}:00+08:00`,
-            p_reason: reason.trim() || "Corrected arrival time",
           })
         : await supabase.rpc("void_arrival", {
             p_attendance_id: panel.id,
-            p_reason: reason.trim() || "Voided arrival",
           });
 
     const mode = panel.mode;
@@ -149,7 +145,6 @@ export function AttendanceManager() {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-3 font-medium">School ID</th>
               <th className="px-4 py-3 font-medium">Student</th>
               <th className="px-4 py-3 font-medium">Arrival (PHT)</th>
               <th className="px-4 py-3 font-medium">Status</th>
@@ -163,9 +158,6 @@ export function AttendanceManager() {
                 key={row.id}
                 className="border-t border-slate-200 align-top"
               >
-                <td className="px-4 py-3 font-mono">
-                  {row.students?.school_id ?? "—"}
-                </td>
                 <td className="px-4 py-3">
                   {row.students
                     ? `${row.students.first_name} ${row.students.last_name}`
@@ -179,7 +171,7 @@ export function AttendanceManager() {
                 </td>
                 <td className="px-4 py-3 text-xs text-slate-500">
                   {row.voided_at
-                    ? `Voided: ${row.void_reason ?? ""}`
+                    ? "Voided"
                     : row.is_excused
                       ? `Excused: ${row.excuse_reason ?? ""}`
                       : ""}
@@ -208,7 +200,7 @@ export function AttendanceManager() {
             ))}
             {!loading && rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
+                <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
                   No attendance records for {date}.
                 </td>
               </tr>
@@ -236,19 +228,6 @@ export function AttendanceManager() {
               />
             </label>
           )}
-          <label className="mt-3 block text-sm">
-            Reason
-            <input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={
-                panel.mode === "correct"
-                  ? "e.g. Clock sync correction"
-                  : "e.g. Duplicate entry"
-              }
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-            />
-          </label>
           <div className="mt-3 flex gap-2">
             <button
               type="submit"

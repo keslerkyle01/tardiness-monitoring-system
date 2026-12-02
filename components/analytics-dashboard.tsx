@@ -111,8 +111,9 @@ export function AnalyticsDashboard() {
         await Promise.all([
           supabase
             .from("students")
-            .select("id, school_id, first_name, middle_name, last_name, is_active")
-            .order("school_id"),
+            .select("id, first_name, middle_name, last_name, is_active")
+            .order("last_name")
+            .order("first_name"),
           supabase
             .from("sections")
             .select("id, grade_level, section_name, school_year, is_active")
@@ -638,7 +639,7 @@ export function AnalyticsDashboard() {
               )}
               {scopedStudents.map((student) => (
                 <option key={student.id} value={student.id}>
-                  {student.last_name}, {student.first_name} ({student.school_id})
+                  {student.last_name}, {student.first_name}
                 </option>
               ))}
             </select>
@@ -671,9 +672,6 @@ export function AnalyticsDashboard() {
                   className="border-t border-slate-200"
                 >
                   <td className="px-4 py-3">
-                    <span className="font-mono text-xs text-slate-500">
-                      {stat.student.school_id}
-                    </span>{" "}
                     {stat.student.last_name}, {stat.student.first_name}
                   </td>
                   <td className="px-4 py-3 tabular-nums">{stat.lateCount}</td>

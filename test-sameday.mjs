@@ -163,16 +163,14 @@ async function main() {
     sectionId = created.id;
   }
 
-  const schoolId = `QA-SAMEDAY-${suffix}`;
   const { data: student, error: studentErr } = await researcher
     .from("students")
     .insert({
-      school_id: schoolId,
       first_name: "QA",
       last_name: "SAMEDAY",
       is_active: true,
     })
-    .select("id, school_id")
+    .select("id, first_name, last_name")
     .single();
   if (studentErr) throw new Error(`Student create failed: ${studentErr.message}`);
 
@@ -185,7 +183,7 @@ async function main() {
       is_active: true,
     });
   if (enrollErr) throw new Error(`Enrollment failed: ${enrollErr.message}`);
-  console.log(`QA student: ${schoolId}`);
+  console.log(`QA student: ${student.first_name} ${student.last_name}`);
 
   const createdAttendanceIds = [];
 
@@ -200,7 +198,7 @@ async function main() {
   } else {
     const { data: liveRecord, error: liveErr } = await researcher.rpc(
       "record_arrival",
-      { p_school_id: schoolId },
+      { p_student_id: student.id },
     );
     if (liveRecord?.id) createdAttendanceIds.push(liveRecord.id);
     logResult(
@@ -214,7 +212,6 @@ async function main() {
       let res = await researcher.rpc("correct_arrival", {
         p_attendance_id: liveRecord.id,
         p_new_recorded_at: `${today}T00:00:01+08:00`,
-        p_reason: "QA same-day correction",
       });
       logResult(
         "Researcher corrects a same-day record",
@@ -232,7 +229,6 @@ async function main() {
       // Voiding the same-day record must succeed for researchers.
       res = await researcher.rpc("void_arrival", {
         p_attendance_id: liveRecord.id,
-        p_reason: "QA same-day void",
       });
       logResult(
         "Researcher voids the same-day record",
@@ -242,7 +238,6 @@ async function main() {
 
       res = await researcher.rpc("void_arrival", {
         p_attendance_id: liveRecord.id,
-        p_reason: "QA double void",
       });
       logResult(
         "Double void of the same record rejected",
@@ -266,9 +261,8 @@ async function main() {
     const { data: pastRecord, error: pastErr } = await researcher.rpc(
       "record_manual_arrival",
       {
-        p_school_id: schoolId,
+        p_student_id: student.id,
         p_recorded_at: `${pastDay}T06:45:00+08:00`,
-        p_reason: "QA past-day record",
       },
     );
     if (pastRecord?.id) createdAttendanceIds.push(pastRecord.id);
@@ -282,7 +276,6 @@ async function main() {
       const res = await researcher.rpc("correct_arrival", {
         p_attendance_id: pastRecord.id,
         p_new_recorded_at: `${today}T00:00:02+08:00`,
-        p_reason: "QA move past record to today",
       });
       logResult(
         "F4: moving a past record to today is rejected",
@@ -301,7 +294,6 @@ async function main() {
   for (const id of createdAttendanceIds) {
     const { error } = await admin.rpc("void_arrival", {
       p_attendance_id: id,
-      p_reason: "QA cleanup void",
     });
     if (!error) voided += 1;
   }

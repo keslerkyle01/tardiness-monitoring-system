@@ -59,7 +59,7 @@ const HEADINGS: Record<TabKey, { title: string; description: string }> = {
   entry: {
     title: "Record tardiness",
     description:
-      "Look up a student by school ID, then record a live arrival or encode a past arrival. Minutes late are computed automatically against the 06:00 PHT time-in.",
+      "Look up a student by name, then record a live arrival or encode a past arrival. Minutes late are computed automatically against the 06:00 PHT time-in.",
   },
   records: {
     title: "Attendance records",

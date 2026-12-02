@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { AttendanceRow, StudentSummary } from "@/lib/types";
+import type { AttendanceRow, StudentSearchResult } from "@/lib/types";
 import {
   computeMinutesLate,
   formatMinutes,
@@ -13,16 +13,27 @@ import {
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
 type BatchEntry = {
-  schoolId: string;
-  attendanceDate: string;
+  lastName: string;
+  firstName: string;
   recordedAt: string;
 };
 
 type BatchResult = {
-  schoolId: string;
+  label: string;
   ok: boolean;
   message: string;
 };
+
+function studentLabel(student: StudentSearchResult): string {
+  return `${student.last_name}, ${student.first_name}`;
+}
+
+function studentSection(student: StudentSearchResult): string {
+  return (
+    [student.grade_level, student.section_name].filter(Boolean).join(" · ") ||
+    "No section"
+  );
+}
 
 function parseBatch(input: string): {
   entries: BatchEntry[];
@@ -35,24 +46,34 @@ function parseBatch(input: string): {
     const line = raw.trim();
     if (!line) return;
 
-    const parts = line.split(/[,\t]+/).map((part) => part.trim());
-    if (parts.length < 2) {
+    const pipe = line.split("|");
+    if (pipe.length !== 2) {
       errors.push(
-        `Line ${index + 1}: expected "SCHOOL_ID, YYYY-MM-DD HH:MM".`,
+        `Line ${index + 1}: expected "LAST NAME, FIRST NAME | YYYY-MM-DD HH:MM".`,
       );
       return;
     }
 
-    const schoolId = parts[0].toUpperCase();
-    const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(parts[1]);
+    const [lastName, firstName] = pipe[0]
+      .split(",")
+      .map((part) => part.trim());
+    if (!lastName || !firstName) {
+      errors.push(
+        `Line ${index + 1}: include both last name and first name.`,
+      );
+      return;
+    }
+
+    const datePart = pipe[1].trim();
+    const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(datePart);
     if (!match) {
-      errors.push(`Line ${index + 1}: invalid date/time "${parts[1]}".`);
+      errors.push(`Line ${index + 1}: invalid date/time "${datePart}".`);
       return;
     }
 
     entries.push({
-      schoolId,
-      attendanceDate: match[1],
+      lastName,
+      firstName,
       recordedAt: `${match[1]}T${match[2]}:00+08:00`,
     });
   });
@@ -61,16 +82,15 @@ function parseBatch(input: string): {
 }
 
 export function AttendanceRecorder() {
-  const [schoolId, setSchoolId] = useState("");
-  const [student, setStudent] = useState<StudentSummary | null>(null);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<StudentSearchResult[]>([]);
+  const [student, setStudent] = useState<StudentSearchResult | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
 
   const [manualAt, setManualAt] = useState(nowLocalInputValue());
-  const [reason, setReason] = useState("");
 
   const [batchText, setBatchText] = useState("");
-  const [batchReason, setBatchReason] = useState("");
   const [batchResults, setBatchResults] = useState<BatchResult[]>([]);
   const [batchBusy, setBatchBusy] = useState(false);
 
@@ -80,32 +100,38 @@ export function AttendanceRecorder() {
 
   async function lookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const needle = query.trim();
     setNotice(null);
     setStudent(null);
+    setResults([]);
+
+    if (needle.length < 2) {
+      setNotice({ kind: "error", text: "Enter at least 2 characters of a name." });
+      return;
+    }
+
     setBusy(true);
-
     const supabase = createClient();
-    const { data, error } = await supabase
-      .from("students")
-      .select("id, school_id, first_name, middle_name, last_name")
-      .eq("school_id", schoolId.trim().toUpperCase())
-      .eq("is_active", true)
-      .maybeSingle();
-
+    const { data, error } = await supabase.rpc("find_students", {
+      p_query: needle,
+    });
     setBusy(false);
 
     if (error) {
       setNotice({ kind: "error", text: error.message });
       return;
     }
-    if (!data) {
+
+    const rows = (data ?? []) as StudentSearchResult[];
+    if (rows.length === 0) {
       setNotice({
         kind: "error",
-        text: `No active student found for "${schoolId.trim()}".`,
+        text: `No active student found for "${needle}".`,
       });
       return;
     }
-    setStudent(data as StudentSummary);
+
+    setResults(rows);
   }
 
   function showResult(
@@ -135,7 +161,7 @@ export function AttendanceRecorder() {
     setNotice(null);
     const supabase = createClient();
     const { data, error } = await supabase.rpc("record_arrival", {
-      p_school_id: student.school_id,
+      p_student_id: student.student_id,
     });
     setBusy(false);
     showResult(data as AttendanceRow | null, error, "Arrival recorded");
@@ -148,9 +174,8 @@ export function AttendanceRecorder() {
     setNotice(null);
     const supabase = createClient();
     const { data, error } = await supabase.rpc("record_manual_arrival", {
-      p_school_id: student.school_id,
+      p_student_id: student.student_id,
       p_recorded_at: `${manualAt}:00+08:00`,
-      p_reason: reason.trim() || "Manual encoding",
     });
     setBusy(false);
     showResult(data as AttendanceRow | null, error, "Manual entry saved");
@@ -163,7 +188,7 @@ export function AttendanceRecorder() {
 
     const { entries, errors } = parseBatch(batchText);
     const parsedErrors: BatchResult[] = errors.map((message) => ({
-      schoolId: "—",
+      label: "—",
       ok: false,
       message,
     }));
@@ -172,7 +197,7 @@ export function AttendanceRecorder() {
       setBatchResults(parsedErrors);
       setNotice({
         kind: "error",
-        text: "No valid rows found. Use one SCHOOL_ID, YYYY-MM-DD HH:MM per line.",
+        text: "No valid rows found. Use one LAST NAME, FIRST NAME | YYYY-MM-DD HH:MM per line.",
       });
       return;
     }
@@ -182,14 +207,43 @@ export function AttendanceRecorder() {
     const results: BatchResult[] = [...parsedErrors];
 
     for (const entry of entries) {
+      const label = `${entry.lastName}, ${entry.firstName}`;
+      const { data: matches, error: findError } = await supabase.rpc(
+        "find_students",
+        { p_query: label },
+      );
+
+      if (findError) {
+        results.push({ label, ok: false, message: findError.message });
+        continue;
+      }
+
+      const exact = ((matches ?? []) as StudentSearchResult[]).filter(
+        (candidate) =>
+          candidate.last_name.toLowerCase() === entry.lastName.toLowerCase() &&
+          candidate.first_name.toLowerCase() === entry.firstName.toLowerCase(),
+      );
+
+      if (exact.length === 0) {
+        results.push({ label, ok: false, message: "Student not found" });
+        continue;
+      }
+      if (exact.length > 1) {
+        results.push({
+          label,
+          ok: false,
+          message: "Multiple students match this name",
+        });
+        continue;
+      }
+
       const { error } = await supabase.rpc("record_manual_arrival", {
-        p_school_id: entry.schoolId,
+        p_student_id: exact[0].student_id,
         p_recorded_at: entry.recordedAt,
-        p_reason: batchReason.trim() || "Batch historical encoding",
       });
 
       results.push({
-        schoolId: entry.schoolId,
+        label,
         ok: !error,
         message: error?.message ?? `Saved ${entry.recordedAt}`,
       });
@@ -214,30 +268,52 @@ export function AttendanceRecorder() {
         >
           <h3 className="text-base font-semibold text-slate-900">Find student</h3>
           <label className="mt-3 block text-sm">
-            School ID
+            Student name
             <input
-              value={schoolId}
-              onChange={(e) => setSchoolId(e.target.value)}
-              placeholder="e.g. 2026-0001"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono uppercase outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="e.g. Dela Cruz, Juan"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             />
           </label>
           <button
             type="submit"
-            disabled={busy || schoolId.trim().length === 0}
+            disabled={busy || query.trim().length < 2}
             className="mt-3 w-full rounded-lg bg-blue-700 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
           >
-            {busy ? "Working…" : "Look up"}
+            {busy ? "Working…" : "Search"}
           </button>
+
+          {results.length > 0 && (
+            <ul className="mt-4 space-y-1">
+              {results.map((result) => {
+                const selected = student?.student_id === result.student_id;
+                return (
+                  <li key={result.student_id}>
+                    <button
+                      type="button"
+                      onClick={() => setStudent(result)}
+                      className={`w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                        selected
+                          ? "border-blue-300 bg-blue-50 text-blue-800"
+                          : "border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span className="font-medium">{studentLabel(result)}</span>
+                      <span className="ml-2 text-xs text-slate-500">
+                        {studentSection(result)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
           {student && (
             <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
-              <p className="font-medium">
-                {student.first_name} {student.last_name}
-              </p>
-              <p className="font-mono text-xs text-slate-500">
-                {student.school_id}
-              </p>
+              <p className="font-medium">{studentLabel(student)}</p>
+              <p className="text-xs text-slate-500">{studentSection(student)}</p>
             </div>
           )}
 
@@ -290,15 +366,6 @@ export function AttendanceRecorder() {
                 ? `Late by ${formatMinutes(manualMinutes)}.`
                 : "On time (06:00 or earlier)."}
             </p>
-            <label className="mt-3 block text-sm">
-              Reason
-              <input
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g. Late arrival encoded from paper log"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
             <button
               type="submit"
               disabled={!student || busy}
@@ -318,7 +385,7 @@ export function AttendanceRecorder() {
         <p className="mt-1 text-xs text-slate-500">
           One row per line:{" "}
           <code className="rounded bg-slate-100 px-1 py-0.5 font-mono">
-            SCHOOL_ID, YYYY-MM-DD HH:MM
+            LAST NAME, FIRST NAME | YYYY-MM-DD HH:MM
           </code>
           . Minutes late are computed automatically.
         </p>
@@ -326,18 +393,9 @@ export function AttendanceRecorder() {
           value={batchText}
           onChange={(e) => setBatchText(e.target.value)}
           rows={5}
-          placeholder={"2026-0001, 2026-11-24 06:15\n2026-0002, 2026-11-24 06:42"}
+          placeholder={"Dela Cruz, Juan | 2026-11-24 06:15\nSantos, Maria | 2026-11-24 06:42"}
           className="mt-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
         />
-        <label className="mt-3 block text-sm">
-          Reason
-          <input
-            value={batchReason}
-            onChange={(e) => setBatchReason(e.target.value)}
-            placeholder="e.g. Historical records from paper log"
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-          />
-        </label>
         <button
           type="submit"
           disabled={batchBusy || batchText.trim().length === 0}
@@ -350,14 +408,10 @@ export function AttendanceRecorder() {
           <ul className="mt-4 space-y-1 text-sm">
             {batchResults.map((result, index) => (
               <li
-                key={`${result.schoolId}-${index}`}
-                className={
-                  result.ok
-                    ? "text-blue-700"
-                    : "text-red-700"
-                }
+                key={`${result.label}-${index}`}
+                className={result.ok ? "text-blue-700" : "text-red-700"}
               >
-                <span className="font-mono">{result.schoolId}</span> —{" "}
+                <span className="font-mono">{result.label}</span> —{" "}
                 {result.ok ? "saved" : result.message}
               </li>
             ))}

@@ -13,7 +13,6 @@ import { todayPht } from "@/lib/types";
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
 type StudentDraft = {
-  school_id: string;
   first_name: string;
   middle_name: string;
   last_name: string;
@@ -26,8 +25,13 @@ type SectionDraft = {
   school_year: string;
 };
 
+type StatusFilter = "active" | "inactive" | "all";
+
+type EnrollmentWithStudent = EnrollmentRecord & {
+  students: StudentRecord | StudentRecord[] | null;
+};
+
 const EMPTY_STUDENT: StudentDraft = {
-  school_id: "",
   first_name: "",
   middle_name: "",
   last_name: "",
@@ -37,46 +41,80 @@ const EMPTY_STUDENT: StudentDraft = {
 const INPUT_CLASS =
   "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100  ";
 
-const SELECT_FIELDS =
-  "id, school_id, first_name, middle_name, last_name, is_active";
-
-async function fetchData(): Promise<{
-  students: StudentRecord[];
+async function fetchSections(): Promise<{
   sections: SectionRecord[];
-  enrollments: EnrollmentRecord[];
   error: string | null;
 }> {
   const supabase = createClient();
-  const [studentsResult, sectionsResult, enrollmentsResult] = await Promise.all([
-    supabase.from("students").select(SELECT_FIELDS).order("school_id"),
-    supabase
-      .from("sections")
-      .select("id, grade_level, section_name, school_year, is_active")
-      .order("grade_level")
-      .order("section_name"),
-    supabase
-      .from("student_enrollments")
-      .select(
-        "id, student_id, section_id, start_date, end_date, is_active, sections(grade_level, section_name, school_year)",
-      ),
-  ]);
+  const { data, error } = await supabase
+    .from("sections")
+    .select("id, grade_level, section_name, school_year, is_active")
+    .order("grade_level")
+    .order("section_name");
 
-  if (studentsResult.error) {
-    return { students: [], sections: [], enrollments: [], error: studentsResult.error.message };
-  }
-  if (sectionsResult.error) {
-    return { students: [], sections: [], enrollments: [], error: sectionsResult.error.message };
-  }
-  if (enrollmentsResult.error) {
-    return { students: [], sections: [], enrollments: [], error: enrollmentsResult.error.message };
+  if (error) return { sections: [], error: error.message };
+  return { sections: (data ?? []) as SectionRecord[], error: null };
+}
+
+async function fetchFilteredStudents(
+  sections: SectionRecord[],
+  grade: string,
+  sectionId: string,
+  status: StatusFilter,
+): Promise<{
+  students: StudentRecord[];
+  enrollments: EnrollmentRecord[];
+  error: string | null;
+}> {
+  const sectionIds = sectionId
+    ? [sectionId]
+    : sections
+        .filter((section) => section.is_active && section.grade_level === grade)
+        .map((section) => section.id);
+
+  if (sectionIds.length === 0) {
+    return { students: [], enrollments: [], error: null };
   }
 
-  return {
-    students: (studentsResult.data ?? []) as StudentRecord[],
-    sections: (sectionsResult.data ?? []) as SectionRecord[],
-    enrollments: (enrollmentsResult.data ?? []) as EnrollmentRecord[],
-    error: null,
-  };
+  const supabase = createClient();
+  let query = supabase
+    .from("student_enrollments")
+    .select(
+      "id, student_id, section_id, start_date, end_date, is_active, sections(grade_level, section_name, school_year), students(id, first_name, middle_name, last_name, is_active)",
+    )
+    .in("section_id", sectionIds)
+    .order("start_date", { ascending: false });
+
+  if (status === "active") query = query.eq("is_active", true);
+  if (status === "inactive") query = query.eq("is_active", false);
+
+  const { data, error } = await query;
+
+  if (error) return { students: [], enrollments: [], error: error.message };
+
+  const rows = (data ?? []) as unknown as EnrollmentWithStudent[];
+  const studentsById = new Map<string, StudentRecord>();
+  const enrollments: EnrollmentRecord[] = [];
+
+  for (const row of rows) {
+    const student = Array.isArray(row.students)
+      ? row.students[0]
+      : row.students;
+    if (!student) continue;
+    if (status === "active" && !student.is_active) continue;
+    if (status === "inactive" && student.is_active) continue;
+
+    if (!studentsById.has(student.id)) studentsById.set(student.id, student);
+    enrollments.push(row);
+  }
+
+  const students = [...studentsById.values()].sort((a, b) =>
+    `${a.last_name} ${a.first_name}`.localeCompare(
+      `${b.last_name} ${b.first_name}`,
+    ),
+  );
+
+  return { students, enrollments, error: null };
 }
 
 function currentEnrollmentOf(
@@ -97,6 +135,23 @@ function currentEnrollmentOf(
   );
 }
 
+function latestEnrollmentOf(
+  enrollments: EnrollmentRecord[],
+  studentId: string,
+): EnrollmentRecord | null {
+  return (
+    enrollments
+      .filter((enrollment) => enrollment.student_id === studentId)
+      .sort((a, b) => b.start_date.localeCompare(a.start_date))[0] ?? null
+  );
+}
+
+function studentName(student: StudentRecord): string {
+  return [student.first_name, student.middle_name, student.last_name]
+    .filter(Boolean)
+    .join(" ");
+}
+
 function sectionLabel(section: SectionRecord | undefined): string {
   if (!section) return "—";
   return `${section.grade_level} · ${section.section_name} (${section.school_year})`;
@@ -111,12 +166,18 @@ function defaultSchoolYear(today: string): string {
 export function StudentManager() {
   const today = todayPht();
 
-  const [students, setStudents] = useState<StudentRecord[]>([]);
   const [sections, setSections] = useState<SectionRecord[]>([]);
+  const [students, setStudents] = useState<StudentRecord[]>([]);
   const [enrollments, setEnrollments] = useState<EnrollmentRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingStudents, setLoadingStudents] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const [gradeFilter, setGradeFilter] = useState("");
+  const [sectionFilter, setSectionFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
 
   const [form, setForm] = useState<StudentDraft>(EMPTY_STUDENT);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -130,16 +191,14 @@ export function StudentManager() {
 
   useEffect(() => {
     let active = true;
-    fetchData().then((result) => {
+    fetchSections().then((result) => {
       if (!active) return;
       setLoading(false);
       if (result.error) {
         setNotice({ kind: "error", text: result.error });
         return;
       }
-      setStudents(result.students);
       setSections(result.sections);
-      setEnrollments(result.enrollments);
     });
     return () => {
       active = false;
@@ -157,17 +216,61 @@ export function StudentManager() {
     return map;
   }, [sections]);
 
+  const gradeOptions = useMemo(
+    () =>
+      [...new Set(activeSections.map((section) => section.grade_level))].sort(
+        (a, b) => a.localeCompare(b),
+      ),
+    [activeSections],
+  );
+
+  const sectionOptions = useMemo(
+    () =>
+      activeSections.filter(
+        (section) => !gradeFilter || section.grade_level === gradeFilter,
+      ),
+    [activeSections, gradeFilter],
+  );
+
+  const hasFilter = Boolean(gradeFilter || sectionFilter);
+
+  useEffect(() => {
+    if (!hasFilter) return;
+
+    let active = true;
+    fetchFilteredStudents(
+      sections,
+      gradeFilter,
+      sectionFilter,
+      statusFilter,
+    ).then((result) => {
+      if (!active) return;
+      setLoadingStudents(false);
+      if (result.error) {
+        setNotice({ kind: "error", text: result.error });
+        setStudents([]);
+        setEnrollments([]);
+        return;
+      }
+      setStudents(result.students);
+      setEnrollments(result.enrollments);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [hasFilter, sections, gradeFilter, sectionFilter, statusFilter, refreshKey]);
+
   async function reload() {
     setLoading(true);
-    const result = await fetchData();
+    const result = await fetchSections();
     setLoading(false);
     if (result.error) {
       setNotice({ kind: "error", text: result.error });
       return;
     }
-    setStudents(result.students);
     setSections(result.sections);
-    setEnrollments(result.enrollments);
+    setRefreshKey((value) => value + 1);
   }
 
   function updateForm(field: keyof StudentDraft, value: string) {
@@ -176,6 +279,36 @@ export function StudentManager() {
 
   function updateDraft(field: keyof StudentDraft, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
+  }
+
+  function beginStudentLoad() {
+    setLoadingStudents(true);
+    setStudents([]);
+    setEnrollments([]);
+  }
+
+  function changeGrade(value: string) {
+    beginStudentLoad();
+    setGradeFilter(value);
+    const nextSections = activeSections.filter(
+      (section) => !value || section.grade_level === value,
+    );
+    if (
+      sectionFilter &&
+      !nextSections.some((section) => section.id === sectionFilter)
+    ) {
+      setSectionFilter("");
+    }
+  }
+
+  function changeSection(value: string) {
+    beginStudentLoad();
+    setSectionFilter(value);
+  }
+
+  function changeStatus(value: StatusFilter) {
+    beginStudentLoad();
+    setStatusFilter(value);
   }
 
   async function addSection(event: FormEvent<HTMLFormElement>) {
@@ -208,6 +341,15 @@ export function StudentManager() {
 
   async function addStudent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (!form.section_id) {
+      setNotice({
+        kind: "error",
+        text: "Select a section before registering a student.",
+      });
+      return;
+    }
+
     setBusy(true);
     setNotice(null);
 
@@ -215,7 +357,6 @@ export function StudentManager() {
     const { data: created, error } = await supabase
       .from("students")
       .insert({
-        school_id: form.school_id.trim().toUpperCase(),
         first_name: form.first_name.trim(),
         middle_name: form.middle_name.trim() || null,
         last_name: form.last_name.trim(),
@@ -229,43 +370,50 @@ export function StudentManager() {
       return;
     }
 
-    if (form.section_id) {
-      const { error: enrollmentError } = await supabase
-        .from("student_enrollments")
-        .insert({
-          student_id: created.id,
-          section_id: form.section_id,
-          start_date: today,
-          is_active: true,
-        });
+    const name = `${form.first_name.trim()} ${form.last_name.trim()}`;
 
-      setBusy(false);
-      if (enrollmentError) {
-        setNotice({
-          kind: "error",
-          text: `Student created, but enrollment failed: ${enrollmentError.message}`,
-        });
-        setForm(EMPTY_STUDENT);
-        await reload();
-        return;
-      }
-    } else {
-      setBusy(false);
+    const { error: enrollmentError } = await supabase
+      .from("student_enrollments")
+      .insert({
+        student_id: created.id,
+        section_id: form.section_id,
+        start_date: today,
+        is_active: true,
+      });
+
+    setBusy(false);
+    if (enrollmentError) {
+      setNotice({
+        kind: "error",
+        text: `Student created, but enrollment failed: ${enrollmentError.message}`,
+      });
+      setForm(EMPTY_STUDENT);
+      await reload();
+      return;
+    }
+
+    const section = sectionById.get(form.section_id);
+    if (section) {
+      beginStudentLoad();
+      setStatusFilter("active");
+      setGradeFilter(section.grade_level);
+      setSectionFilter(section.id);
     }
 
     setNotice({
       kind: "ok",
-      text: `Registered ${form.first_name} ${form.last_name} (${form.school_id.trim().toUpperCase()}).`,
+      text: `Registered ${name}.`,
     });
     setForm(EMPTY_STUDENT);
     await reload();
   }
 
   function startEdit(student: StudentRecord) {
-    const current = currentEnrollmentOf(enrollments, student.id, today);
+    const current =
+      currentEnrollmentOf(enrollments, student.id, today) ??
+      latestEnrollmentOf(enrollments, student.id);
     setEditingId(student.id);
     setDraft({
-      school_id: student.school_id,
       first_name: student.first_name,
       middle_name: student.middle_name ?? "",
       last_name: student.last_name,
@@ -282,7 +430,6 @@ export function StudentManager() {
     const { error } = await supabase
       .from("students")
       .update({
-        school_id: draft.school_id.trim().toUpperCase(),
         first_name: draft.first_name.trim(),
         middle_name: draft.middle_name.trim() || null,
         last_name: draft.last_name.trim(),
@@ -338,26 +485,37 @@ export function StudentManager() {
       return;
     }
 
+    const latest = student.is_active
+      ? null
+      : latestEnrollmentOf(enrollments, student.id);
+
     if (student.is_active) {
       await supabase
         .from("student_enrollments")
         .update({ is_active: false, end_date: today })
         .eq("student_id", student.id)
         .eq("is_active", true);
+    } else if (latest) {
+      await supabase
+        .from("student_enrollments")
+        .update({ is_active: true, end_date: null, start_date: today })
+        .eq("id", latest.id);
     }
 
     setBusy(false);
     setNotice({
       kind: "ok",
       text: student.is_active
-        ? `${student.school_id} deactivated.`
-        : `${student.school_id} reactivated. Assign a section via Edit if needed.`,
+        ? `${studentName(student)} deactivated.`
+        : latest
+          ? `${studentName(student)} reactivated.`
+          : `${studentName(student)} reactivated. Assign a section via Edit.`,
     });
     await reload();
   }
 
   if (loading) {
-    return <p className="text-sm text-slate-500">Loading students…</p>;
+    return <p className="text-sm text-slate-500">Loading sections…</p>;
   }
 
   return (
@@ -432,17 +590,7 @@ export function StudentManager() {
         className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5"
       >
         <h3 className="text-base font-semibold text-slate-900">Register a student</h3>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          <label className="text-sm">
-            School ID
-            <input
-              value={form.school_id}
-              onChange={(e) => updateForm("school_id", e.target.value)}
-              placeholder="e.g. 2026-0001"
-              required
-              className={`${INPUT_CLASS} font-mono uppercase`}
-            />
-          </label>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <label className="text-sm">
             First name
             <input
@@ -474,9 +622,12 @@ export function StudentManager() {
             <select
               value={form.section_id}
               onChange={(e) => updateForm("section_id", e.target.value)}
+              required
               className={INPUT_CLASS}
             >
-              <option value="">No section yet</option>
+              <option value="" disabled>
+                Select a section
+              </option>
               {activeSections.map((section) => (
                 <option key={section.id} value={section.id}>
                   {sectionLabel(section)}
@@ -485,13 +636,18 @@ export function StudentManager() {
             </select>
           </label>
         </div>
+        <p className="mt-2 text-xs text-slate-500">
+          {activeSections.length === 0
+            ? "Add a section before registering a student."
+            : "A section is required so the student appears in the filtered list."}
+        </p>
         <button
           type="submit"
           disabled={
             busy ||
-            form.school_id.trim().length === 0 ||
             form.first_name.trim().length === 0 ||
-            form.last_name.trim().length === 0
+            form.last_name.trim().length === 0 ||
+            form.section_id.length === 0
           }
           className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
         >
@@ -512,161 +668,225 @@ export function StudentManager() {
         </p>
       )}
 
-      <div className="mt-6 flex items-center justify-between">
-        <h3 className="text-base font-semibold text-slate-900">Registered students ({students.length})</h3>
-        <button
-          type="button"
-          onClick={() => void reload()}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-slate-50"
-        >
-          Refresh
-        </button>
+      <div className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5">
+        <h3 className="text-base font-semibold text-slate-900">Find students</h3>
+        <p className="mt-1 text-xs text-slate-500">
+          Choose a grade or section to load only its students.
+        </p>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <label className="text-sm">
+            Grade level
+            <select
+              value={gradeFilter}
+              onChange={(e) => changeGrade(e.target.value)}
+              className={INPUT_CLASS}
+            >
+              <option value="">All grades</option>
+              {gradeOptions.map((grade) => (
+                <option key={grade} value={grade}>
+                  {grade}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            Section
+            <select
+              value={sectionFilter}
+              onChange={(e) => changeSection(e.target.value)}
+              className={INPUT_CLASS}
+            >
+              <option value="">All sections</option>
+              {sectionOptions.map((section) => (
+                <option key={section.id} value={section.id}>
+                  {section.grade_level} · {section.section_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            Status
+            <select
+              value={statusFilter}
+              onChange={(e) => changeStatus(e.target.value as StatusFilter)}
+              className={INPUT_CLASS}
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="all">All</option>
+            </select>
+          </label>
+        </div>
       </div>
 
-      <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3 font-medium">School ID</th>
-              <th className="px-4 py-3 font-medium">Name</th>
-              <th className="px-4 py-3 font-medium">Grade / Section</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {students.map((student) => {
-              const editing = editingId === student.id;
-              const current = currentEnrollmentOf(enrollments, student.id, today);
-              const currentSection = current
-                ? sectionById.get(current.section_id)
-                : undefined;
+      {hasFilter ? (
+        <>
+          <div className="mt-6 flex items-center justify-between">
+            <h3 className="text-base font-semibold text-slate-900">
+              Students ({students.length})
+            </h3>
+            <button
+              type="button"
+              onClick={() => void reload()}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-slate-50"
+            >
+              Refresh
+            </button>
+          </div>
 
-              return (
-                <tr
-                  key={student.id}
-                  className="border-t border-slate-200 align-top"
-                >
-                  <td className="px-4 py-3">
-                    {editing ? (
-                      <input
-                        value={draft.school_id}
-                        onChange={(e) => updateDraft("school_id", e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono uppercase outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                      />
-                    ) : (
-                      <span className="font-mono">{student.school_id}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    {editing ? (
-                      <div className="flex flex-col gap-1">
-                        <input
-                          value={draft.first_name}
-                          onChange={(e) => updateDraft("first_name", e.target.value)}
-                          placeholder="First name"
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                        />
-                        <input
-                          value={draft.middle_name}
-                          onChange={(e) => updateDraft("middle_name", e.target.value)}
-                          placeholder="Middle name"
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                        />
-                        <input
-                          value={draft.last_name}
-                          onChange={(e) => updateDraft("last_name", e.target.value)}
-                          placeholder="Last name"
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                        />
-                      </div>
-                    ) : (
-                      [student.first_name, student.middle_name, student.last_name]
-                        .filter(Boolean)
-                        .join(" ")
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    {editing ? (
-                      <select
-                        value={draft.section_id}
-                        onChange={(e) => updateDraft("section_id", e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                      >
-                        <option value="">No section</option>
-                        {activeSections.map((section) => (
-                          <option key={section.id} value={section.id}>
-                            {sectionLabel(section)}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      sectionLabel(currentSection)
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={
-                        student.is_active
-                          ? "rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700"
-                          : "rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600"
-                      }
-                    >
-                      {student.is_active ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    {editing ? (
-                      <div className="flex gap-1">
-                        <button
-                          type="button"
-                          onClick={() => void saveEdit(student.id)}
-                          disabled={busy}
-                          className="rounded-lg bg-blue-700 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                          className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex gap-1">
-                        <button
-                          type="button"
-                          onClick={() => startEdit(student)}
-                          className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void toggleActive(student)}
-                          disabled={busy}
-                          className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
-                        >
-                          {student.is_active ? "Deactivate" : "Reactivate"}
-                        </button>
-                      </div>
-                    )}
-                  </td>
+          <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Name</th>
+                  <th className="px-4 py-3 font-medium">Grade / Section</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Actions</th>
                 </tr>
-              );
-            })}
-            {students.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
-                  No students registered yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {students.map((student) => {
+                  const editing = editingId === student.id;
+                  const current =
+                    currentEnrollmentOf(enrollments, student.id, today) ??
+                    latestEnrollmentOf(enrollments, student.id);
+                  const currentSection = current
+                    ? sectionById.get(current.section_id)
+                    : undefined;
+
+                  return (
+                    <tr
+                      key={student.id}
+                      className="border-t border-slate-200 align-top"
+                    >
+                      <td className="px-4 py-3">
+                        {editing ? (
+                          <div className="flex flex-col gap-1">
+                            <input
+                              value={draft.first_name}
+                              onChange={(e) =>
+                                updateDraft("first_name", e.target.value)
+                              }
+                              placeholder="First name"
+                              className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                            />
+                            <input
+                              value={draft.middle_name}
+                              onChange={(e) =>
+                                updateDraft("middle_name", e.target.value)
+                              }
+                              placeholder="Middle name"
+                              className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                            />
+                            <input
+                              value={draft.last_name}
+                              onChange={(e) =>
+                                updateDraft("last_name", e.target.value)
+                              }
+                              placeholder="Last name"
+                              className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                            />
+                          </div>
+                        ) : (
+                          studentName(student)
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        {editing ? (
+                          <select
+                            value={draft.section_id}
+                            onChange={(e) =>
+                              updateDraft("section_id", e.target.value)
+                            }
+                            className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                          >
+                            <option value="">No section</option>
+                            {activeSections.map((section) => (
+                              <option key={section.id} value={section.id}>
+                                {sectionLabel(section)}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          sectionLabel(currentSection)
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={
+                            student.is_active
+                              ? "rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700"
+                              : "rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600"
+                          }
+                        >
+                          {student.is_active ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        {editing ? (
+                          <div className="flex gap-1">
+                            <button
+                              type="button"
+                              onClick={() => void saveEdit(student.id)}
+                              disabled={busy}
+                              className="rounded-lg bg-blue-700 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex gap-1">
+                            <button
+                              type="button"
+                              onClick={() => startEdit(student)}
+                              className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void toggleActive(student)}
+                              disabled={busy}
+                              className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
+                            >
+                              {student.is_active ? "Deactivate" : "Reactivate"}
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loadingStudents && students.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                      No students match this filter.
+                    </td>
+                  </tr>
+                )}
+                {loadingStudents && (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                      Loading students…
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : (
+        <p className="mt-6 rounded-lg border border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500 shadow-sm">
+          Select a grade level or section to view students.
+        </p>
+      )}
     </div>
   );
 }

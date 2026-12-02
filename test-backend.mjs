@@ -195,16 +195,14 @@ async function main() {
   const createdStudentIds = [];
 
   async function createQaStudent(label) {
-    const schoolId = `QA-${label}-${RUN_SUFFIX}`;
     const { data: student, error } = await researcher
       .from("students")
       .insert({
-        school_id: schoolId,
         first_name: "QA",
         last_name: label,
         is_active: true,
       })
-      .select("id, school_id")
+      .select("id, first_name, last_name")
       .single();
     if (error) throw new Error(`Student create failed: ${error.message}`);
     createdStudentIds.push(student.id);
@@ -227,14 +225,13 @@ async function main() {
   const alertStudent = await createQaStudent("ALERT");
   const past = await createQaStudent("PAST");
   console.log(
-    `QA students: ${bound.school_id}, ${alertStudent.school_id}, ${past.school_id}`,
+    `QA students: ${bound.last_name}, ${alertStudent.last_name}, ${past.last_name}`,
   );
 
-  async function record(client, schoolId, recordedAt, reason) {
+  async function record(client, studentId, recordedAt) {
     const { data, error } = await client.rpc("record_manual_arrival", {
-      p_school_id: schoolId,
+      p_student_id: studentId,
       p_recorded_at: recordedAt,
-      p_reason: reason,
     });
     if (data?.id) createdAttendanceIds.push(data.id);
     return { data, error };
@@ -250,9 +247,8 @@ async function main() {
 
   let res = await record(
     researcher,
-    bound.school_id,
+    bound.id,
     `${boundaryDays[0]}T06:00:00+08:00`,
-    "QA boundary 06:00:00",
   );
   logResult(
     "06:00:00 classified as on_time with 0 minutes",
@@ -262,9 +258,8 @@ async function main() {
 
   res = await record(
     researcher,
-    bound.school_id,
+    bound.id,
     `${boundaryDays[1]}T06:00:59+08:00`,
-    "QA boundary 06:00:59",
   );
   logResult(
     "06:00:59 classified as on_time (flooring decision)",
@@ -274,9 +269,8 @@ async function main() {
 
   res = await record(
     researcher,
-    bound.school_id,
+    bound.id,
     `${boundaryDays[2]}T06:01:00+08:00`,
-    "QA boundary 06:01:00",
   );
   logResult(
     "06:01:00 classified as late with 1 minute",
@@ -292,9 +286,8 @@ async function main() {
 
   res = await record(
     researcher,
-    bound.school_id,
+    bound.id,
     `${boundaryDays[0]}T07:00:00+08:00`,
-    "QA duplicate attempt",
   );
   logResult("Duplicate arrival same day rejected", Boolean(res.error), res.error?.message);
 
@@ -302,24 +295,21 @@ async function main() {
     researcher,
     "QA-NOPE-999",
     `${boundaryDays[0]}T06:20:00+08:00`,
-    "QA unknown student",
   );
-  logResult("Unknown school_id rejected", Boolean(res.error), res.error?.message);
+  logResult("Unknown student rejected", Boolean(res.error), res.error?.message);
 
   res = await record(
     researcher,
-    past.school_id,
+    past.id,
     "2099-01-01T06:20:00+08:00",
-    "QA future timestamp",
   );
   logResult("Future timestamp rejected", Boolean(res.error), res.error?.message);
 
   if (nonSchoolDay) {
     res = await record(
       researcher,
-      past.school_id,
+      past.id,
       `${nonSchoolDay}T06:20:00+08:00`,
-      "QA non-school day",
     );
     logResult(
       `Non-school day (${nonSchoolDay}) rejected`,
@@ -333,9 +323,8 @@ async function main() {
   if (specialSaturday) {
     res = await record(
       researcher,
-      past.school_id,
+      past.id,
       `${specialSaturday}T06:15:00+08:00`,
-      "QA special Saturday",
     );
     logResult(
       `Special Saturday (${specialSaturday}) allowed`,
@@ -402,9 +391,8 @@ async function main() {
     for (let i = 0; i < threshold; i++) {
       const result = await record(
         researcher,
-        alertStudent.school_id,
+        alertStudent.id,
         `${flagDays[i]}T06:20:00+08:00`,
-        `QA flag late ${i + 1}/${threshold}`,
       );
       if (result.error) {
         flagFailures += 1;
@@ -480,9 +468,8 @@ async function main() {
       // EVERY student, because evaluation runs in an attendance trigger).
       res = await record(
         researcher,
-        alertStudent.school_id,
+        alertStudent.id,
         `${flagDays[threshold]}T06:20:00+08:00`,
-        "QA post-resolve late (F1)",
       );
       logResult(
         "F1: attendance write after resolve succeeds",
@@ -506,9 +493,8 @@ async function main() {
       // must go through while the QA alert state is being re-evaluated.
       res = await record(
         researcher,
-        past.school_id,
+        past.id,
         `${pastStudentDays[0]}T06:20:00+08:00`,
-        "QA other student after resolve (F1)",
       );
       logResult(
         "F1: another student's recording still succeeds",
@@ -559,9 +545,8 @@ async function main() {
 
   const pastRecord = await record(
     researcher,
-    past.school_id,
+    past.id,
     `${pastDay}T06:45:00+08:00`,
-    "QA past record for F4",
   );
   logResult(
     "Researcher can back-date an arrival",
@@ -573,7 +558,6 @@ async function main() {
     res = await researcher.rpc("correct_arrival", {
       p_attendance_id: pastRecord.data.id,
       p_new_recorded_at: `${todayPht()}T00:00:01+08:00`,
-      p_reason: "QA move past record to today",
     });
     logResult(
       "F4: researcher cannot move a past record to today",
@@ -584,7 +568,6 @@ async function main() {
     res = await admin.rpc("correct_arrival", {
       p_attendance_id: pastRecord.data.id,
       p_new_recorded_at: `${pastDay}T06:40:00+08:00`,
-      p_reason: "QA admin past-day correction",
     });
     logResult(
       "Admin can still correct a past record",
@@ -594,7 +577,6 @@ async function main() {
 
     res = await researcher.rpc("void_arrival", {
       p_attendance_id: pastRecord.data.id,
-      p_reason: "QA researcher past-day void",
     });
     logResult(
       "Researcher cannot void a past-day record",
@@ -630,9 +612,8 @@ async function main() {
   logResult("F5: anon cannot call refresh_alerts", Boolean(res.error), res.error?.message);
 
   res = await researcher.rpc("_create_attendance", {
-    p_school_id: bound.school_id,
+    p_student_id: bound.id,
     p_recorded_at: `${recentSchoolDays(1)[0]}T06:00:00+08:00`,
-    p_reason: "QA direct helper call",
   });
   logResult(
     "F6: researcher cannot call _create_attendance directly",
@@ -686,7 +667,6 @@ async function main() {
   for (const id of createdAttendanceIds) {
     const { error } = await admin.rpc("void_arrival", {
       p_attendance_id: id,
-      p_reason: "QA cleanup void",
     });
     if (!error) voided += 1;
   }

@@ -24,7 +24,7 @@ type AlertData = {
 };
 
 const ALERT_FIELDS =
-  "id, student_id, section_id, rule_id, status, late_count, period_start, period_end, created_at, reviewed_by, reviewed_at, resolution_notes, students(school_id, first_name, last_name), sections(grade_level, section_name), alert_rules(rule_name)";
+  "id, student_id, section_id, rule_id, status, late_count, period_start, period_end, created_at, reviewed_by, reviewed_at, resolution_notes, students(first_name, last_name), sections(grade_level, section_name), alert_rules(rule_name)";
 
 const RULE_FIELDS =
   "id, rule_name, rule_type, late_threshold, trend_window_weeks, is_active";
@@ -434,9 +434,6 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
                   className="border-t border-slate-200 align-top"
                 >
                   <td className="px-4 py-3">
-                    <span className="font-mono text-xs text-slate-500">
-                      {row.students?.school_id ?? "—"}
-                    </span>{" "}
                     {row.students
                       ? `${row.students.last_name}, ${row.students.first_name}`
                       : "Unknown student"}

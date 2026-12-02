@@ -79,8 +79,9 @@ export function ReportsPanel() {
         await Promise.all([
           supabase
             .from("students")
-            .select("id, school_id, first_name, middle_name, last_name, is_active")
-            .order("school_id"),
+            .select("id, first_name, middle_name, last_name, is_active")
+            .order("last_name")
+            .order("first_name"),
           supabase
             .from("sections")
             .select("id, grade_level, section_name, school_year, is_active")
@@ -325,7 +326,7 @@ export function ReportsPanel() {
   const scopeLabel =
     scope === "student"
       ? selectedStudent
-        ? `Individual — ${selectedStudent.last_name}, ${selectedStudent.first_name} (${selectedStudent.school_id})`
+        ? `Individual — ${selectedStudent.last_name}, ${selectedStudent.first_name}`
         : "Individual student"
       : scope === "section"
         ? `Section — ${gradeFilter || "All grades"} · ${sectionFilter || "All sections"}`
@@ -382,7 +383,6 @@ export function ReportsPanel() {
       );
     } else {
       const studentRows = studentStats.map((stat) => ({
-        "School ID": stat.student.school_id,
         Student: `${stat.student.last_name}, ${stat.student.first_name}`,
         Grade: stat.student.grade_level ?? "",
         Section: stat.student.section_name ?? "",
@@ -447,7 +447,6 @@ export function ReportsPanel() {
         startY: 42,
         head: [
           [
-            "School ID",
             "Student",
             "Grade",
             "Section",
@@ -457,7 +456,6 @@ export function ReportsPanel() {
           ],
         ],
         body: studentStats.map((stat) => [
-          stat.student.school_id,
           `${stat.student.last_name}, ${stat.student.first_name}`,
           stat.student.grade_level ?? "",
           stat.student.section_name ?? "",
@@ -537,7 +535,7 @@ export function ReportsPanel() {
                 <option value="">Select a student</option>
                 {students.map((student) => (
                   <option key={student.id} value={student.id}>
-                    {student.last_name}, {student.first_name} ({student.school_id})
+                    {student.last_name}, {student.first_name}
                   </option>
                 ))}
               </select>
@@ -706,7 +704,6 @@ export function ReportsPanel() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="px-4 py-3 font-medium">School ID</th>
                 <th className="px-4 py-3 font-medium">Student</th>
                 <th className="px-4 py-3 font-medium">Grade / Section</th>
                 <th className="px-4 py-3 font-medium">Late count</th>
@@ -720,7 +717,6 @@ export function ReportsPanel() {
                   key={stat.student.id}
                   className="border-t border-slate-200"
                 >
-                  <td className="px-4 py-3 font-mono">{stat.student.school_id}</td>
                   <td className="px-4 py-3">
                     {stat.student.last_name}, {stat.student.first_name}
                   </td>

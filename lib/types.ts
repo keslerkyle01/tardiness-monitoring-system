@@ -16,12 +16,10 @@ export type AttendanceRow = {
   excused_at: string | null;
   voided_at: string | null;
   voided_by: string | null;
-  void_reason: string | null;
 };
 
 export type StudentSummary = {
   id: string;
-  school_id: string;
   first_name: string;
   middle_name?: string | null;
   last_name: string;
@@ -29,11 +27,19 @@ export type StudentSummary = {
 
 export type StudentRecord = {
   id: string;
-  school_id: string;
   first_name: string;
   middle_name: string | null;
   last_name: string;
   is_active: boolean;
+};
+
+export type StudentSearchResult = {
+  student_id: string;
+  first_name: string;
+  middle_name: string | null;
+  last_name: string;
+  grade_level: string | null;
+  section_name: string | null;
 };
 
 export type StudentWithSection = StudentRecord & {
@@ -73,7 +79,6 @@ export type EnrollmentRecord = {
 
 export type StudentTardinessRow = {
   student_id: string;
-  school_id: string;
   first_name: string;
   last_name: string;
   current_grade_level: string | null;
@@ -103,7 +108,6 @@ export type DailyLateCountRow = {
 
 export type WeeklyTrendRow = {
   student_id: string;
-  school_id: string;
   first_name: string;
   last_name: string;
   section_id: string | null;
@@ -151,7 +155,6 @@ export type TardinessAlertRow = {
   resolution_notes: string | null;
   students:
     | {
-        school_id: string;
         first_name: string;
         last_name: string;
       }

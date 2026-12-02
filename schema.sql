@@ -2,6 +2,12 @@
 -- PostgreSQL database dump
 --
 
+-- HISTORICAL SNAPSHOT. The source of truth is supabase/migrations/.
+-- This dump predates the later migrations, including the removal of
+-- students.school_id and the attendance reason parameters.
+
+
+
 \restrict yCScYbjXKwk15frr7DTltUGgGBn3cqFru9fpsnhoE5wgem59KWJ1ewdFbB5Conb
 
 -- Dumped from database version 17.12
