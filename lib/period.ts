@@ -22,6 +22,11 @@ export function monthStart(dateStr: string): string {
   return `${dateStr.slice(0, 7)}-01`;
 }
 
+export function addMonths(dateStr: string, months: number): string {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return utcToDate(Date.UTC(year, month - 1 + months, day));
+}
+
 export function shortDate(dateStr: string): string {
   return dateStr.slice(5);
 }

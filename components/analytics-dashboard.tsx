@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   addDays,
+  addMonths,
+  monthStart,
   periodRange,
   shortDate,
   weekStart,
@@ -31,6 +33,8 @@ type StudentStat = {
   lateCount: number;
   totalMinutes: number;
 };
+
+type ArrivalView = "daily" | "weekly" | "monthly";
 
 function BarChart({ data }: { data: { label: string; value: number }[] }) {
   const max = Math.max(1, ...data.map((item) => item.value));
@@ -83,6 +87,14 @@ function sectionLabel(section: SectionRecord | undefined): string {
   return `${section.grade_level} · ${section.section_name}`;
 }
 
+function monthLabel(month: string): string {
+  return new Date(`${month}T00:00:00Z`).toLocaleDateString("en-PH", {
+    month: "short",
+    year: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
 export function AnalyticsDashboard() {
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [sections, setSections] = useState<SectionRecord[]>([]);
@@ -98,6 +110,7 @@ export function AnalyticsDashboard() {
   const [period, setPeriod] = useState<Period>("all");
   const [gradeFilter, setGradeFilter] = useState("");
   const [sectionFilter, setSectionFilter] = useState("");
+  const [arrivalView, setArrivalView] = useState<ArrivalView>("daily");
   const [selectedTrendId, setSelectedTrendId] = useState("");
 
   const today = todayPht();
@@ -467,6 +480,24 @@ export function AnalyticsDashboard() {
     }));
   }, [lateRows, today]);
 
+  const monthlyData = useMemo(() => {
+    const currentMonth = monthStart(today);
+    const months = Array.from({ length: 8 }, (_, index) =>
+      addMonths(currentMonth, index - 7),
+    );
+
+    const counts = new Map<string, number>();
+    for (const row of lateRows) {
+      const month = monthStart(row.attendance_date);
+      counts.set(month, (counts.get(month) ?? 0) + 1);
+    }
+
+    return months.map((month) => ({
+      label: monthLabel(month),
+      value: counts.get(month) ?? 0,
+    }));
+  }, [lateRows, today]);
+
   const trendStudentId =
     selectedTrendId ||
     periodStats[0]?.student.id ||
@@ -525,6 +556,26 @@ export function AnalyticsDashboard() {
     0,
   );
   const averageMinutes = totalLate > 0 ? totalMinutes / totalLate : 0;
+
+  const arrivalData =
+    arrivalView === "daily"
+      ? dailyData
+      : arrivalView === "weekly"
+        ? weeklyData
+        : monthlyData;
+
+  const arrivalDescription =
+    arrivalView === "daily"
+      ? `${
+          period === "week"
+            ? "Current week (PHT)"
+            : period === "month"
+              ? "Current month (PHT)"
+              : "Last 21 days with records"
+        } · average ${formatMinutes(averageMinutes)} per late arrival`
+      : arrivalView === "weekly"
+        ? "Last 8 weeks across the selected grade/section"
+        : "Last 8 months across the selected grade/section";
 
   if (loading) {
     return <p className="text-sm text-slate-500">Loading analytics…</p>;
@@ -592,30 +643,27 @@ export function AnalyticsDashboard() {
         <StatCard label="Students flagged" value={flagged.length} />
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-white shadow-sm p-5">
-          <h3 className="text-base font-semibold text-slate-900">Late arrivals per day</h3>
-          <p className="mt-1 text-xs text-slate-500">
-            {period === "week"
-              ? "Current week (PHT)"
-              : period === "month"
-                ? "Current month (PHT)"
-                : "Last 21 days with records"}{" "}
-            · average {formatMinutes(averageMinutes)} per late arrival
-          </p>
-          <div className="mt-4">
-            <BarChart data={dailyData} />
+      <div className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">Late arrivals</h3>
+            <p className="mt-1 text-xs text-slate-500">{arrivalDescription}</p>
           </div>
+          <label className="text-sm">
+            View
+            <select
+              value={arrivalView}
+              onChange={(e) => setArrivalView(e.target.value as ArrivalView)}
+              className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            >
+              <option value="daily">Per day</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </label>
         </div>
-
-        <div className="rounded-lg border border-slate-200 bg-white shadow-sm p-5">
-          <h3 className="text-base font-semibold text-slate-900">Weekly late arrivals</h3>
-          <p className="mt-1 text-xs text-slate-500">
-            Last 8 weeks across the selected grade/section
-          </p>
-          <div className="mt-4">
-            <BarChart data={weeklyData} />
-          </div>
+        <div className="mt-4">
+          <BarChart data={arrivalData} />
         </div>
       </div>
 
