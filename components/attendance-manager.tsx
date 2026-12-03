@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
 import type { AttendanceRow, SectionRecord } from "@/lib/types";
 import { formatPhtTime, formatStudentName, phtInputValue, todayPht } from "@/lib/types";
+import { LoadingTableRow } from "@/components/loading-state";
 
 type Row = AttendanceRow & {
   section_id: string | null;
@@ -243,6 +244,9 @@ export function AttendanceManager() {
                 </td>
               </tr>
             ))}
+            {loading && (
+              <LoadingTableRow colSpan={5} label="Loading records…" />
+            )}
             {!loading && visibleRows.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-6 text-center text-slate-500">

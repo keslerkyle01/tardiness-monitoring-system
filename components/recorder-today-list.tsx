@@ -11,6 +11,7 @@ import {
   phtInputValue,
   todayPht,
 } from "@/lib/types";
+import { LoadingTableRow } from "@/components/loading-state";
 
 type Row = AttendanceRow & {
   students: {
@@ -278,6 +279,9 @@ export function RecorderTodayList() {
                 </td>
               </tr>
             ))}
+            {loading && (
+              <LoadingTableRow colSpan={5} label="Loading today's arrivals…" />
+            )}
             {!loading && rows.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-10 text-center text-slate-500">

@@ -23,6 +23,7 @@ import {
   formatStudentLastFirst,
   todayPht,
 } from "@/lib/types";
+import { LoadingState } from "@/components/loading-state";
 
 type Scope = "overall" | "student" | "section";
 
@@ -486,7 +487,7 @@ export function ReportsPanel() {
   }
 
   if (loading) {
-    return <p className="text-sm text-slate-500">Loading report data…</p>;
+    return <LoadingState label="Loading report data…" />;
   }
 
   if (error) {

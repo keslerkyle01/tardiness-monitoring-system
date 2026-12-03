@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { AlertRule, TardinessAlertRow } from "@/lib/types";
 import { formatPhtTime, formatStudentName } from "@/lib/types";
+import { LoadingState } from "@/components/loading-state";
 
 type AlertsPanelProps = {
   role: string;
@@ -266,7 +267,7 @@ export function AlertsPanel({ role }: AlertsPanelProps) {
   );
 
   if (loading) {
-    return <p className="text-sm text-slate-500">Loading alerts…</p>;
+    return <LoadingState label="Loading alerts…" />;
   }
 
   if (error) {

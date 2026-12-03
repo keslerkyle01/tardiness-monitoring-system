@@ -10,6 +10,7 @@ import type {
   StudentRecord,
 } from "@/lib/types";
 import { formatStudentName, middleInitialOf, todayPht } from "@/lib/types";
+import { LoadingState, LoadingTableRow } from "@/components/loading-state";
 
 type Notice = { kind: "ok" | "error"; text: string } | null;
 
@@ -514,7 +515,7 @@ export function StudentManager() {
   }
 
   if (loading) {
-    return <p className="text-sm text-slate-500">Loading sections…</p>;
+    return <LoadingState label="Loading sections…" />;
   }
 
   return (
@@ -884,11 +885,7 @@ export function StudentManager() {
                   </tr>
                 )}
                 {loadingStudents && (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
-                      Loading students…
-                    </td>
-                  </tr>
+                  <LoadingTableRow colSpan={4} label="Loading students…" />
                 )}
               </tbody>
             </table>

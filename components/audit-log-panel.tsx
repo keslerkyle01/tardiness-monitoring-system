@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { AuditLogRow } from "@/lib/types";
 import { formatPhtTime } from "@/lib/types";
+import { LoadingTableRow } from "@/components/loading-state";
 
 const PAGE_SIZE = 25;
 
@@ -250,11 +251,7 @@ export function AuditLogPanel() {
               </tr>
             )}
             {loading && (
-              <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
-                  Loading…
-                </td>
-              </tr>
+              <LoadingTableRow colSpan={6} label="Loading audit log…" />
             )}
           </tbody>
         </table>

@@ -18,6 +18,7 @@ import type {
   StudentWithSection,
 } from "@/lib/types";
 import { formatMinutes, formatStudentLastFirst, todayPht } from "@/lib/types";
+import { LoadingState } from "@/components/loading-state";
 
 type AttendanceLite = {
   student_id: string;
@@ -717,12 +718,7 @@ export function AnalyticsDashboard() {
         : "Last 8 months across the selected grade/section";
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-3 rounded-2xl border border-white/70 bg-white/80 px-5 py-4 text-sm text-slate-600 shadow-lg shadow-blue-950/5">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-blue-200 border-t-blue-700" />
-        Loading analytics…
-      </div>
-    );
+    return <LoadingState label="Loading analytics…" />;
   }
 
   if (error) {
