@@ -649,14 +649,14 @@ export function StudentImport({ sections, onImported }: StudentImportProps) {
             <span className="mt-1 block text-xs text-slate-500">{fileName}</span>
           )}
         </label>
-        <label className="text-sm">
+        <label className="min-w-0 text-sm">
           Enrollment start date
           <input
             type="date"
             value={startDate}
             onChange={handleStartDate}
             disabled={busy}
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} min-w-0`}
           />
           <span className="mt-1 block text-xs text-slate-500">
             Used when the file has no date column. Set this early enough to cover
