@@ -286,7 +286,7 @@ export function DashboardTabs({ role }: DashboardTabsProps) {
         onClick={() => selectTab(tab.key)}
         className={`relative flex w-full items-center overflow-hidden rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-all ${
           selected
-            ? "bg-gradient-to-r from-blue-700 to-blue-600 text-white shadow-sm shadow-blue-700/20"
+            ? "bg-gradient-to-r from-blue-800 via-blue-700 to-red-600 text-white shadow-md shadow-blue-950/20 ring-1 ring-inset ring-white/10"
             : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
         }`}
       >
