@@ -17,7 +17,12 @@ import type {
   StudentRecord,
   StudentWithSection,
 } from "@/lib/types";
-import { formatMinutes, formatPhtTime, todayPht } from "@/lib/types";
+import {
+  formatMinutes,
+  formatPhtTime,
+  formatStudentLastFirst,
+  todayPht,
+} from "@/lib/types";
 
 type Scope = "overall" | "student" | "section";
 
@@ -326,7 +331,7 @@ export function ReportsPanel() {
   const scopeLabel =
     scope === "student"
       ? selectedStudent
-        ? `Individual — ${selectedStudent.last_name}, ${selectedStudent.first_name}`
+        ? `Individual — ${formatStudentLastFirst(selectedStudent)}`
         : "Individual student"
       : scope === "section"
         ? `Section — ${gradeFilter || "All grades"} · ${sectionFilter || "All sections"}`
@@ -383,7 +388,7 @@ export function ReportsPanel() {
       );
     } else {
       const studentRows = studentStats.map((stat) => ({
-        Student: `${stat.student.last_name}, ${stat.student.first_name}`,
+        Student: formatStudentLastFirst(stat.student),
         Grade: stat.student.grade_level ?? "",
         Section: stat.student.section_name ?? "",
         "Late count": stat.lateCount,
@@ -456,7 +461,7 @@ export function ReportsPanel() {
           ],
         ],
         body: studentStats.map((stat) => [
-          `${stat.student.last_name}, ${stat.student.first_name}`,
+          formatStudentLastFirst(stat.student),
           stat.student.grade_level ?? "",
           stat.student.section_name ?? "",
           String(stat.lateCount),
@@ -535,7 +540,7 @@ export function ReportsPanel() {
                 <option value="">Select a student</option>
                 {students.map((student) => (
                   <option key={student.id} value={student.id}>
-                    {student.last_name}, {student.first_name}
+                    {formatStudentLastFirst(student)}
                   </option>
                 ))}
               </select>
@@ -718,7 +723,7 @@ export function ReportsPanel() {
                   className="border-t border-slate-200"
                 >
                   <td className="px-4 py-3">
-                    {stat.student.last_name}, {stat.student.first_name}
+                    {formatStudentLastFirst(stat.student)}
                   </td>
                   <td className="px-4 py-3">
                     {[stat.student.grade_level, stat.student.section_name]

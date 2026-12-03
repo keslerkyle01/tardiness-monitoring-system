@@ -210,6 +210,13 @@ export function formatStudentName(student: {
     .join(" ");
 }
 
+export function formatStudentLastFirst(student: {
+  first_name: string;
+  last_name: string;
+}): string {
+  return [student.last_name, student.first_name].filter(Boolean).join(", ");
+}
+
 export function formatPhtTime(iso: string | null): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("en-PH", {

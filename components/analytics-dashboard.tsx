@@ -15,7 +15,7 @@ import type {
   StudentRecord,
   StudentWithSection,
 } from "@/lib/types";
-import { formatMinutes, todayPht } from "@/lib/types";
+import { formatMinutes, formatStudentLastFirst, todayPht } from "@/lib/types";
 
 type AttendanceLite = {
   student_id: string;
@@ -639,7 +639,7 @@ export function AnalyticsDashboard() {
               )}
               {scopedStudents.map((student) => (
                 <option key={student.id} value={student.id}>
-                  {student.last_name}, {student.first_name}
+                  {formatStudentLastFirst(student)}
                 </option>
               ))}
             </select>
@@ -672,7 +672,7 @@ export function AnalyticsDashboard() {
                   className="border-t border-slate-200"
                 >
                   <td className="px-4 py-3">
-                    {stat.student.last_name}, {stat.student.first_name}
+                    {formatStudentLastFirst(stat.student)}
                   </td>
                   <td className="px-4 py-3 tabular-nums">{stat.lateCount}</td>
                   <td className="px-4 py-3 tabular-nums">

@@ -3,10 +3,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { StatusBadge } from "@/components/status-badge";
-import type { AttendanceRow } from "@/lib/types";
+import type { AttendanceRow, SectionRecord } from "@/lib/types";
 import { formatPhtTime, formatStudentName, phtInputValue, todayPht } from "@/lib/types";
 
 type Row = AttendanceRow & {
+  section_id: string | null;
   students: {
     first_name: string;
     middle_name: string | null;
@@ -18,7 +19,7 @@ type Notice = { kind: "ok" | "error"; text: string } | null;
 type Panel = { id: string; mode: "correct" | "void" } | null;
 
 const SELECT_FIELDS =
-  "id, student_id, attendance_date, recorded_at, applied_cutoff, status, minutes_late, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, students(first_name, middle_name, last_name)";
+  "id, student_id, section_id, attendance_date, recorded_at, applied_cutoff, status, minutes_late, is_excused, excuse_reason, excused_by, excused_at, voided_at, voided_by, students(first_name, middle_name, last_name)";
 
 async function fetchAttendance(day: string): Promise<{ rows: Row[]; error: string | null }> {
   const supabase = createClient();
@@ -35,11 +36,34 @@ async function fetchAttendance(day: string): Promise<{ rows: Row[]; error: strin
 export function AttendanceManager() {
   const [date, setDate] = useState(todayPht());
   const [rows, setRows] = useState<Row[]>([]);
+  const [sections, setSections] = useState<SectionRecord[]>([]);
+  const [sectionFilter, setSectionFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<Notice>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    supabase
+      .from("sections")
+      .select("id, grade_level, section_name, school_year, is_active")
+      .order("grade_level")
+      .order("section_name")
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setNotice({ kind: "error", text: error.message });
+          return;
+        }
+        setSections((data ?? []) as SectionRecord[]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -111,6 +135,10 @@ export function AttendanceManager() {
     await reload(date);
   }
 
+  const visibleRows = sectionFilter
+    ? rows.filter((row) => row.section_id === sectionFilter)
+    : rows;
+
   return (
     <div className="mt-6">
       <div className="flex flex-wrap items-end gap-3">
@@ -122,6 +150,21 @@ export function AttendanceManager() {
             onChange={(e) => setDate(e.target.value)}
             className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           />
+        </label>
+        <label className="text-sm">
+          Section
+          <select
+            value={sectionFilter}
+            onChange={(e) => setSectionFilter(e.target.value)}
+            className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+          >
+            <option value="">All sections</option>
+            {sections.map((section) => (
+              <option key={section.id} value={section.id}>
+                {section.grade_level} · {section.section_name}
+              </option>
+            ))}
+          </select>
         </label>
         <button
           type="button"
@@ -157,7 +200,7 @@ export function AttendanceManager() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {visibleRows.map((row) => (
               <tr
                 key={row.id}
                 className="border-t border-slate-200 align-top"
@@ -200,10 +243,12 @@ export function AttendanceManager() {
                 </td>
               </tr>
             ))}
-            {!loading && rows.length === 0 && (
+            {!loading && visibleRows.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
-                  No attendance records for {date}.
+                  {sectionFilter
+                    ? `No attendance records for ${date} in the selected section.`
+                    : `No attendance records for ${date}.`}
                 </td>
               </tr>
             )}
