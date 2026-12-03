@@ -93,7 +93,7 @@ const MINUTES_ALIASES = ATTENDANCE_GROUPS[4];
 const SECTION_ALIASES = ATTENDANCE_GROUPS[5];
 
 const INPUT_CLASS =
-  "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+  "mt-1 w-full rounded-xl border border-slate-300 bg-white/90 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15";
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
@@ -676,24 +676,42 @@ export function HistoricalImport() {
   }
 
   return (
-    <div className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5">
+    <div className="mt-6 rounded-2xl border border-white/70 bg-white/95 p-5 shadow-[0_12px_40px_-16px_rgba(30,64,175,0.35)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-base font-semibold text-slate-900">
-            Batch historical encoding — Excel import
-          </h3>
-          <p className="mt-1 text-xs text-slate-500">
-            Upload an Excel file with Student Code, Arrival Date, Arrival Time,
-            and Minutes Late columns. Rows are matched to registered students
-            before anything is saved.
-          </p>
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="h-5 w-5"
+            >
+              <path d="M12 16V4" />
+              <path d="m7 9 5-5 5 5" />
+              <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+            </svg>
+          </span>
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              Batch historical encoding — Excel import
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Upload an Excel file with Student Code, Arrival Date, Arrival Time,
+              and Minutes Late columns. Rows are matched to registered students
+              before anything is saved.
+            </p>
+          </div>
         </div>
         {rows.length > 0 && (
           <button
             type="button"
             onClick={clear}
             disabled={busy}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-lg border border-slate-300 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-white disabled:opacity-50"
           >
             Clear
           </button>
@@ -731,9 +749,9 @@ export function HistoricalImport() {
             <span className="text-red-700">{errorCount} errors</span>
           </div>
 
-          <div className="mt-3 max-h-96 overflow-auto rounded-lg border border-slate-200">
+          <div className="mt-3 max-h-96 overflow-auto rounded-xl border border-slate-200/70">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="sticky top-0 bg-gradient-to-r from-slate-50 to-blue-50/60 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-3 py-2 font-medium">Row</th>
                   <th className="px-3 py-2 font-medium">Student</th>
@@ -748,7 +766,7 @@ export function HistoricalImport() {
                 {rows.map((row) => (
                   <tr
                     key={row.rowNumber}
-                    className={`border-t border-slate-200 align-top ${
+                    className={`border-t border-slate-200/70 align-top transition-colors hover:bg-blue-50/30 ${
                       row.status === "error"
                         ? "bg-red-50/60"
                         : row.status === "duplicate"
@@ -819,7 +837,7 @@ export function HistoricalImport() {
               type="button"
               onClick={() => void confirmImport()}
               disabled={busy || importableRows.length === 0}
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
+              className="rounded-xl bg-gradient-to-r from-blue-700 to-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-700/20 transition hover:from-blue-800 hover:to-blue-700 disabled:opacity-50"
             >
               {busy && progress.total > 0
                 ? `Saving ${progress.done} of ${progress.total}…`
@@ -835,7 +853,7 @@ export function HistoricalImport() {
       )}
 
       {result && (
-        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+        <div className="mt-3 rounded-xl border border-slate-200/70 bg-slate-50 px-3.5 py-2.5 text-sm">
           <p className="font-medium text-slate-900">
             Imported {result.imported} attendance record
             {result.imported === 1 ? "" : "s"}

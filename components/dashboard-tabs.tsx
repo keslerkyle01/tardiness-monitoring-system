@@ -55,38 +55,45 @@ function getServerHashSnapshot(): TabKey {
   return "entry";
 }
 
-const HEADINGS: Record<TabKey, { title: string; description: string }> = {
+const HEADINGS: Record<TabKey, { label: string; title: string; description: string }> = {
   entry: {
+    label: "Daily entry",
     title: "Record tardiness",
     description:
       "Look up a student by name, then record a live arrival or encode a past arrival. Minutes late are computed automatically against the 06:00 PHT time-in.",
   },
   records: {
+    label: "Records",
     title: "Attendance records",
     description:
       "Review any day's arrivals, correct an encoded time, or void a record. Every change is written to the audit log.",
   },
   students: {
+    label: "Students",
     title: "Students",
     description:
       "Register the students to monitor, and keep their grade level and section up to date. Only active students can have arrivals encoded.",
   },
   analytics: {
+    label: "Analytics",
     title: "Analytics",
     description:
       "Tardiness frequency, accumulated minutes, and punctuality trends by grade level and section.",
   },
   alerts: {
+    label: "Alerts",
     title: "Monitoring alerts",
     description:
       "Students who reached the tardiness threshold or show a consistently increasing trend are flagged for further monitoring.",
   },
   reports: {
+    label: "Reports",
     title: "Reports",
     description:
       "Generate individual, section, or overall tardiness reports and download them as PDF or Excel.",
   },
   audit: {
+    label: "Audit log",
     title: "Audit log",
     description:
       "Every recorded change to attendance, students, sections, enrollments, settings, rules, and alerts — newest first.",
@@ -277,9 +284,9 @@ export function DashboardTabs({ role }: DashboardTabsProps) {
         aria-selected={selected}
         title={tab.label}
         onClick={() => selectTab(tab.key)}
-        className={`flex w-full items-center overflow-hidden rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+        className={`relative flex w-full items-center overflow-hidden rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-all ${
           selected
-            ? "bg-blue-700 text-white shadow-sm"
+            ? "bg-gradient-to-r from-blue-700 to-blue-600 text-white shadow-sm shadow-blue-700/20"
             : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
         }`}
       >
@@ -369,13 +376,34 @@ export function DashboardTabs({ role }: DashboardTabsProps) {
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1">
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="border-b border-slate-200 pb-4">
+      <div className="relative min-w-0 flex-1">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+          style={{
+            backgroundImage: [
+              "radial-gradient(60rem 40rem at 105% -10%, rgba(220,38,38,0.22), transparent 62%)",
+              "radial-gradient(55rem 45rem at -10% 112%, rgba(30,64,175,0.20), transparent 62%)",
+              "linear-gradient(115deg, transparent 42%, rgba(220,38,38,0.10) 54%, rgba(30,64,175,0.12) 68%, transparent 84%)",
+              "linear-gradient(135deg, #ffffff 0%, #eef4ff 48%, #dbeafe 100%)",
+            ].join(", "),
+          }}
+        />
+
+        <div className="relative mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="border-b border-slate-200/80 pb-4">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="h-1.5 w-8 rounded-full bg-gradient-to-r from-red-600 to-blue-700" />
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">
+                {heading.label}
+              </span>
+            </div>
             <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
               {heading.title}
             </h2>
-            <p className="mt-1 text-sm text-slate-500">{heading.description}</p>
+            <p className="mt-1 max-w-3xl text-sm text-slate-600">
+              {heading.description}
+            </p>
           </div>
 
           <div className="mt-5">

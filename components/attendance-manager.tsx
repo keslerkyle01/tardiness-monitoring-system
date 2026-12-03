@@ -148,7 +148,7 @@ export function AttendanceManager() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            className="mt-1 block rounded-xl border border-slate-300 bg-white/90 px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15"
           />
         </label>
         <label className="text-sm">
@@ -156,7 +156,7 @@ export function AttendanceManager() {
           <select
             value={sectionFilter}
             onChange={(e) => setSectionFilter(e.target.value)}
-            className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            className="mt-1 block rounded-xl border border-slate-300 bg-white/90 px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15"
           >
             <option value="">All sections</option>
             {sections.map((section) => (
@@ -169,7 +169,7 @@ export function AttendanceManager() {
         <button
           type="button"
           onClick={() => void reload(date)}
-          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-50"
+          className="rounded-xl border border-slate-300 bg-white/90 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-white"
         >
           Refresh
         </button>
@@ -178,7 +178,7 @@ export function AttendanceManager() {
       {notice && (
         <p
           role="status"
-          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
+          className={`mt-4 rounded-xl px-3.5 py-2.5 text-sm ${
             notice.kind === "ok"
               ? "border border-blue-200 bg-blue-50 text-blue-700"
               : "border border-red-200 bg-red-50 text-red-700"
@@ -188,9 +188,9 @@ export function AttendanceManager() {
         </p>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-white/70 bg-white/95 shadow-[0_12px_40px_-16px_rgba(30,64,175,0.35)]">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="bg-gradient-to-r from-slate-50 to-blue-50/60 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-4 py-3 font-medium">Student</th>
               <th className="px-4 py-3 font-medium">Arrival (PHT)</th>
@@ -203,7 +203,7 @@ export function AttendanceManager() {
             {visibleRows.map((row) => (
               <tr
                 key={row.id}
-                className="border-t border-slate-200 align-top"
+                className="border-t border-slate-200/70 align-top transition-colors hover:bg-blue-50/30"
               >
                 <td className="px-4 py-3">
                   {row.students ? formatStudentName(row.students) : "—"}
@@ -227,14 +227,14 @@ export function AttendanceManager() {
                       <button
                         type="button"
                         onClick={() => openPanel(row, "correct")}
-                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50"
+                        className="rounded-lg border border-slate-300 bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                       >
                         Correct
                       </button>
                       <button
                         type="button"
                         onClick={() => openPanel(row, "void")}
-                        className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50"
+                        className="rounded-lg border border-slate-300 bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                       >
                         Void
                       </button>
@@ -259,7 +259,7 @@ export function AttendanceManager() {
       {panel && (
         <form
           onSubmit={submit}
-          className="mt-4 rounded-lg border border-slate-200 bg-white shadow-sm p-5"
+          className="mt-4 rounded-2xl border border-white/70 bg-white/95 shadow-[0_12px_40px_-16px_rgba(30,64,175,0.35)] p-5"
         >
           <h3 className="text-base font-semibold text-slate-900">
             {panel.mode === "correct" ? "Correct arrival" : "Void arrival"}
@@ -271,7 +271,7 @@ export function AttendanceManager() {
                 type="datetime-local"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white/90 px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15"
               />
             </label>
           )}
@@ -279,14 +279,14 @@ export function AttendanceManager() {
             <button
               type="submit"
               disabled={busy}
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
+              className="rounded-xl bg-gradient-to-r from-blue-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-700/20 transition hover:from-blue-800 hover:to-blue-700 disabled:opacity-50"
             >
               {busy ? "Saving…" : panel.mode === "correct" ? "Save correction" : "Void record"}
             </button>
             <button
               type="button"
               onClick={() => setPanel(null)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-50"
+              className="rounded-xl border border-slate-300 bg-white/90 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-white"
             >
               Cancel
             </button>

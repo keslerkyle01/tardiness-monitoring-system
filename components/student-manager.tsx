@@ -40,7 +40,7 @@ const EMPTY_STUDENT: StudentDraft = {
 };
 
 const INPUT_CLASS =
-  "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100  ";
+  "mt-1 w-full rounded-xl border border-slate-300 bg-white/90 px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15  ";
 
 async function fetchSections(): Promise<{
   sections: SectionRecord[];
@@ -521,7 +521,7 @@ export function StudentManager() {
     <div>
       <form
         onSubmit={addSection}
-        className="rounded-lg border border-slate-200 bg-white shadow-sm p-5"
+        className="rounded-2xl border border-white/70 bg-white/95 shadow-[0_12px_40px_-16px_rgba(30,64,175,0.35)] p-5"
       >
         <h3 className="text-base font-semibold text-slate-900">Add a section</h3>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -578,7 +578,7 @@ export function StudentManager() {
             sectionForm.section_name.trim().length === 0 ||
             sectionForm.school_year.trim().length === 0
           }
-          className="mt-3 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
+          className="mt-3 rounded-xl border border-slate-300 bg-white/90 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-white disabled:opacity-50"
         >
           {busy ? "Saving…" : "Add section"}
         </button>
@@ -586,7 +586,7 @@ export function StudentManager() {
 
       <form
         onSubmit={addStudent}
-        className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5"
+        className="mt-6 rounded-2xl border border-white/70 bg-white/95 shadow-[0_12px_40px_-16px_rgba(30,64,175,0.35)] p-5"
       >
         <h3 className="text-base font-semibold text-slate-900">Register a Student</h3>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -652,7 +652,7 @@ export function StudentManager() {
             form.last_name.trim().length === 0 ||
             form.section_id.length === 0
           }
-          className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 disabled:opacity-50"
+          className="mt-3 rounded-xl bg-gradient-to-r from-blue-700 to-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-700/20 transition hover:from-blue-800 hover:to-blue-700 disabled:opacity-50"
         >
           {busy ? "Saving…" : "Register student"}
         </button>
@@ -661,7 +661,7 @@ export function StudentManager() {
       {notice && (
         <p
           role="status"
-          className={`mt-4 rounded-lg px-3 py-2 text-sm ${
+          className={`mt-4 rounded-xl px-3.5 py-2.5 text-sm ${
             notice.kind === "ok"
               ? "border border-blue-200 bg-blue-50 text-blue-700"
               : "border border-red-200 bg-red-50 text-red-700"
@@ -676,7 +676,7 @@ export function StudentManager() {
         onImported={() => setRefreshKey((value) => value + 1)}
       />
 
-      <div className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5">
+      <div className="mt-6 rounded-2xl border border-white/70 bg-white/95 shadow-[0_12px_40px_-16px_rgba(30,64,175,0.35)] p-5">
         <h3 className="text-base font-semibold text-slate-900">Find Students</h3>
         <p className="mt-1 text-xs text-slate-500">
           Choose a grade or section to load only its students.
@@ -736,15 +736,15 @@ export function StudentManager() {
             <button
               type="button"
               onClick={() => void reload()}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-slate-50"
+              className="rounded-lg border border-slate-300 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-white"
             >
               Refresh
             </button>
           </div>
 
-          <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-white/70 bg-white/95 shadow-[0_12px_40px_-16px_rgba(30,64,175,0.35)]">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-gradient-to-r from-slate-50 to-blue-50/60 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">Name</th>
                   <th className="px-4 py-3 font-medium">Grade / Section</th>
@@ -765,7 +765,7 @@ export function StudentManager() {
                   return (
                     <tr
                       key={student.id}
-                      className="border-t border-slate-200 align-top"
+                      className="border-t border-slate-200/70 align-top transition-colors hover:bg-blue-50/30"
                     >
                       <td className="px-4 py-3">
                         {editing ? (
@@ -776,7 +776,7 @@ export function StudentManager() {
                                 updateDraft("first_name", e.target.value)
                               }
                               placeholder="First name"
-                              className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                              className="w-full rounded-lg border border-slate-300 bg-white/90 px-2 py-1 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15"
                             />
                             <input
                               value={draft.middle_name}
@@ -788,7 +788,7 @@ export function StudentManager() {
                               }
                               placeholder="Middle initial"
                               maxLength={1}
-                              className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                              className="w-full rounded-lg border border-slate-300 bg-white/90 px-2 py-1 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15"
                             />
                             <input
                               value={draft.last_name}
@@ -796,7 +796,7 @@ export function StudentManager() {
                                 updateDraft("last_name", e.target.value)
                               }
                               placeholder="Last name"
-                              className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                              className="w-full rounded-lg border border-slate-300 bg-white/90 px-2 py-1 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15"
                             />
                           </div>
                         ) : (
@@ -810,7 +810,7 @@ export function StudentManager() {
                             onChange={(e) =>
                               updateDraft("section_id", e.target.value)
                             }
-                            className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                            className="w-full rounded-lg border border-slate-300 bg-white/90 px-2 py-1 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15"
                           >
                             <option value="">No section</option>
                             {activeSections.map((section) => (
@@ -841,14 +841,14 @@ export function StudentManager() {
                               type="button"
                               onClick={() => void saveEdit(student.id)}
                               disabled={busy}
-                              className="rounded-lg bg-blue-700 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
+                              className="rounded-lg bg-blue-700 px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-blue-800 disabled:opacity-50"
                             >
                               Save
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingId(null)}
-                              className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium"
+                              className="rounded-lg border border-slate-300 bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:bg-white"
                             >
                               Cancel
                             </button>
@@ -858,7 +858,7 @@ export function StudentManager() {
                             <button
                               type="button"
                               onClick={() => startEdit(student)}
-                              className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50"
+                              className="rounded-lg border border-slate-300 bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                             >
                               Edit
                             </button>
@@ -866,7 +866,7 @@ export function StudentManager() {
                               type="button"
                               onClick={() => void toggleActive(student)}
                               disabled={busy}
-                              className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-slate-50 disabled:opacity-50"
+                              className="rounded-lg border border-slate-300 bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
                             >
                               {student.is_active ? "Deactivate" : "Reactivate"}
                             </button>
@@ -895,7 +895,7 @@ export function StudentManager() {
           </div>
         </>
       ) : (
-        <p className="mt-6 rounded-lg border border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500 shadow-sm">
+        <p className="mt-6 rounded-2xl border border-white/70 bg-white/95 px-4 py-10 text-center text-sm text-slate-500 shadow-[0_12px_40px_-16px_rgba(30,64,175,0.35)]">
           Select a grade level or section to view students.
         </p>
       )}
