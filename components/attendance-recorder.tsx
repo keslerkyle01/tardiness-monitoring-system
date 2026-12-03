@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { HistoricalImport } from "@/components/historical-import";
 import { createClient } from "@/lib/supabase/client";
 import type { AttendanceRow, StudentSearchResult } from "@/lib/types";
 import {
@@ -420,6 +421,8 @@ export function AttendanceRecorder() {
           </ul>
         )}
       </form>
+
+      <HistoricalImport />
     </div>
   );
 }

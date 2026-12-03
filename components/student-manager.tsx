@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { StudentImport } from "@/components/student-import";
 import { addDays } from "@/lib/period";
 import type {
   EnrollmentRecord,
@@ -669,6 +670,11 @@ export function StudentManager() {
           {notice.text}
         </p>
       )}
+
+      <StudentImport
+        sections={sections}
+        onImported={() => setRefreshKey((value) => value + 1)}
+      />
 
       <div className="mt-6 rounded-lg border border-slate-200 bg-white shadow-sm p-5">
         <h3 className="text-base font-semibold text-slate-900">Find Students</h3>
